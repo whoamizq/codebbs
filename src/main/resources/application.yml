@@ -1,0 +1,72 @@
+server:
+  port: ${SERVER_PORT:18181}
+
+spring:
+  application:
+    name: codebbs
+  datasource:
+    url: jdbc:mysql://${DB_HOST:localhost}:${DB_PORT:3306}/${DB_NAME:codebbs}?useUnicode=true&characterEncoding=utf8&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Shanghai
+    username: ${DB_USERNAME:root}
+    password: ${DB_PASSWORD:codebbs123}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+  flyway:
+    enabled: true
+    baseline-on-migrate: true
+    locations: classpath:db/migration
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
+      timeout: 5s
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 10MB
+  thymeleaf:
+    cache: ${THYMELEAF_CACHE:false}
+
+mybatis:
+  configuration:
+    map-underscore-to-camel-case: true
+  type-aliases-package: com.whoamizq.codebbs.model
+  mapper-locations: classpath:mapper/*.xml
+
+logging:
+  file:
+    name: logs/codebbs.log
+  level:
+    root: info
+
+app:
+  site:
+    name: ${SITE_NAME:CodeBBS 码谈}
+    subtitle: ${SITE_SUBTITLE:AI 实践、技术分享与问题解决社区}
+    footer: ${SITE_FOOTER:CodeBBS · Open-Source Tech & AI Community}
+    github-repo: ${SITE_GITHUB_REPO:https://github.com/whoamizq/codebbs}
+  wechat:
+    enabled: ${WECHAT_ENABLED:true}
+    title: ${WECHAT_TITLE:交流与引流 · 联系作者}
+    description: ${WECHAT_DESCRIPTION:扫码添加微信，一起交流 AI 实践与开发问题}
+    qrcode-url: ${WECHAT_QRCODE_URL:/images/wechat.jpg}
+  github:
+    client-id: ${GITHUB_CLIENT_ID:}
+    client-secret: ${GITHUB_CLIENT_SECRET:}
+    redirect-uri: ${GITHUB_REDIRECT_URI:http://localhost:18181/callback}
+  storage:
+    # Supported values: mysql (default, LONGBLOB), local (filesystem), s3 (AWS S3 / MinIO / OSS / R2)
+    type: ${STORAGE_TYPE:mysql}
+    max-size-bytes: 5242880
+    mysql:
+      url-prefix: ${STORAGE_MYSQL_URL_PREFIX:/files}
+    local:
+      dir: ${STORAGE_LOCAL_DIR:./uploads}
+      url-prefix: ${STORAGE_LOCAL_URL_PREFIX:/uploads}
+    s3:
+      endpoint: ${STORAGE_S3_ENDPOINT:}
+      region: ${STORAGE_S3_REGION:us-east-1}
+      bucket: ${STORAGE_S3_BUCKET:}
+      access-key: ${STORAGE_S3_ACCESS_KEY:}
+      secret-key: ${STORAGE_S3_SECRET_KEY:}
+      public-url-prefix: ${STORAGE_S3_PUBLIC_URL_PREFIX:}
+      path-style-access: ${STORAGE_S3_PATH_STYLE_ACCESS:true}

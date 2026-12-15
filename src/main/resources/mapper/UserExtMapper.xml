@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.whoamizq.codebbs.mapper.UserExtMapper">
+    <resultMap id="UserExtResultMap" type="com.whoamizq.codebbs.model.User">
+        <id column="id" jdbcType="BIGINT" property="id"/>
+        <result column="account_id" jdbcType="VARCHAR" property="accountId"/>
+        <result column="username" jdbcType="VARCHAR" property="username"/>
+        <result column="password_hash" jdbcType="VARCHAR" property="passwordHash"/>
+        <result column="name" jdbcType="VARCHAR" property="name"/>
+        <result column="token" jdbcType="VARCHAR" property="token"/>
+        <result column="gmt_create" jdbcType="BIGINT" property="gmtCreate"/>
+        <result column="gmt_modified" jdbcType="BIGINT" property="gmtModified"/>
+        <result column="bio" jdbcType="VARCHAR" property="bio"/>
+        <result column="avatar_url" jdbcType="VARCHAR" property="avatarUrl"/>
+    </resultMap>
+
+    <select id="selectByUsername" parameterType="java.lang.String" resultMap="UserExtResultMap">
+        select id, account_id, username, password_hash, name, token, gmt_create, gmt_modified, bio, avatar_url
+        from user
+        where username = #{username,jdbcType=VARCHAR}
+        limit 1
+    </select>
+
+    <insert id="insertLocalUser" parameterType="com.whoamizq.codebbs.model.User" useGeneratedKeys="true" keyProperty="id">
+        insert into user (username, password_hash, name, token, gmt_create, gmt_modified, bio, avatar_url)
+        values (#{username,jdbcType=VARCHAR}, #{passwordHash,jdbcType=VARCHAR}, #{name,jdbcType=VARCHAR},
+                #{token,jdbcType=VARCHAR}, #{gmtCreate,jdbcType=BIGINT}, #{gmtModified,jdbcType=BIGINT},
+                #{bio,jdbcType=VARCHAR}, #{avatarUrl,jdbcType=VARCHAR})
+    </insert>
+
+    <update id="updateTokenById">
+        update user
+        set token = #{token,jdbcType=VARCHAR},
+            gmt_modified = #{gmtModified,jdbcType=BIGINT}
+        where id = #{id,jdbcType=BIGINT}
+    </update>
+</mapper>

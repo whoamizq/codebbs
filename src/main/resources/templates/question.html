@@ -1,167 +1,144 @@
-<!DOCTYPE HTML>
-<html xmlns:th="http://www.thymeleaf.org">
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="zh-CN">
 <head>
-    <title th:text="${question.title}"></title>
-    <head th:insert="import :: head"></head>
-    <head th:insert="import :: markdown"></head>
-
+    <title th:text="${question.title + ' - ' + siteConfig.name}">文章详情</title>
+    <th:block th:replace="~{import :: head}"></th:block>
+    <th:block th:replace="~{import :: markdown}"></th:block>
 </head>
 <body>
-<div th:insert="navigation :: nav"></div>
-<div class="container-fluid main profile">
-    <div class="row">
-        <!--左边主要内容-->
-        <div class="col-lg-9 col-md-12 col-sm-12 col-xs-12">
-            <!--标题正文-->
-            <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12">
-                <h4 class="question-title"><span th:text="${question.title}"></span></h4>
-                <span class="text-desc">
-                    作者：<span th:text="${question.user.name}"></span> |
-                    发布时间：<span th:text="${#dates.format(question.gmtCreate,'yyyy-MM-dd HH:mm')}"></span> |
-                    阅读数： <span th:text="${question.viewCount}"></span>
-                </span>
-                <hr class="col-lg-12 col-md-12 col-sm-12 col-xs-12"/>
-                <!--问题内容-->
-                <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12" id="question-view">
-                    <textarea style="display:none;"  th:text="${question.description}"></textarea>
-                </div>
-                <script type="text/javascript">
-                    $(function () {
-                        editormd.markdownToHTML("question-view", {});
-                    });
-                </script>
+<div th:replace="~{navigation :: nav}"></div>
 
-                <!--标签-->
-                <hr class="col-lg-12 col-md-12 col-sm-12 col-xs-12">
-                <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12">
-                    <span class="question-tag" th:each="tag : ${question.tag.split(',')}">
-                        <a th:href="@{/(page=1,tag=${tag})}"
-                           th:text="${tag}" class="codebbs-tag"></a>
-                    </span>
-                </div>
-                <!--编辑-->
-                <hr class="col-lg-12 col-md-12 col-sm-12 col-xs-12">
-                <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12">
-                    <a th:href="@{'/publish/'+${question.id}}" class="codebbs-menu"
-                       th:if="${session.user != null && session.user.id == question.creator}">
-                        <span class="glyphicon glyphicon-pencil" aria-hidden="true">编辑</span>
+<main class="container my-4">
+    <div class="row g-4">
+        <div class="col-lg-9">
+            <article class="cb-card p-3 p-md-4 mb-4">
+                <h3 class="fw-bold mb-2" style="letter-spacing: -0.02em;" th:text="${question.title}">标题</h3>
+                <div class="cb-muted small d-flex flex-wrap align-items-center gap-3 pb-3 border-bottom cb-mono">
+                    <span><i class="bi bi-person me-1"></i><span th:text="${question.user.name}">作者</span></span>
+                    <span><i class="bi bi-clock me-1"></i><span th:text="${#dates.format(question.gmtCreate,'yyyy-MM-dd HH:mm')}"></span></span>
+                    <span><i class="bi bi-eye me-1"></i><span th:text="${question.viewCount}">0</span></span>
+                    <a th:if="${session.user != null && session.user.id == question.creator}"
+                       th:href="@{'/publish/' + ${question.id}}"
+                       class="cb-btn-ghost py-0 px-2 ms-auto">
+                        <i class="bi bi-pencil"></i><span>编辑</span>
                     </a>
                 </div>
-                <hr class="col-lg-12 col-md-12 col-sm-12 col-xs-12">
-            </div>
 
-            <!--评论功能-->
-            <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12">
-                <h4>
-                    <span th:text="${question.commentCount}"></span> 个回复
-                </h4>
-                <hr class="col-lg-12 col-md-12 col-sm-12 col-xs-12 comment-sp">
-                <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12 comments" th:each="comment : ${comments}">
-                    <div class="media">
-                        <div class="media-left">
-                            <a href="#">
-                                <img class="media-object img-rounded"
-                                     th:src="${comment.user.avatarUrl}">
-                            </a>
-                        </div>
-                        <div class="media-body" th:id="${'comment-body-'+comment.id}">
-                            <h5 class="media-heading">
-                                <span th:text="${comment.user.name}"></span>
-                            </h5>
-                            <div th:text="${comment.content}"></div>
-                            <div class="menu">
-                                <!--点赞数-->
-                                <span th:data-id="${comment.id}"
-                                      onclick="like(this)" class="comment-icon"
-                                      th:classappend="${comment.status==1 ? 'liked' : ''}">
-                                    <span class="glyphicon glyphicon-thumbs-up icon"></span>
-                                    <span th:text="${comment.likedCount}"></span>
-                                </span>
-                                <!--评论数-->
-                                <span th:data-id="${comment.id}"
-                                      onclick="collapseComments(this)" class="comment-icon">
-                                    <span class="glyphicon glyphicon-comment"></span>
-                                    <span th:text="${comment.commentCount}"></span>
-                                </span>
-                                <span class="pull-right"
-                                      th:text="${#dates.format(comment.gmtCreate,'yyyy-MM-dd')}"></span>
+                <textarea id="question-markdown-source" class="d-none" th:text="${question.description}"></textarea>
+                <div id="question-markdown-view" class="markdown-body my-4"></div>
+
+                <div class="pt-3 border-top" th:if="${question.tag != null && !#strings.isEmpty(question.tag)}">
+                    <a class="cb-tag"
+                       th:each="t : ${#strings.arraySplit(question.tag, ',')}"
+                       th:href="@{/(page=1,tag=${#strings.trim(t)})}"
+                       th:text="'#' + ${#strings.trim(t)}">#Tag</a>
+                </div>
+            </article>
+
+            <!-- Comments -->
+            <section class="cb-card p-3 p-md-4 mb-4">
+                <h6 class="fw-semibold mb-3 d-flex align-items-center gap-2">
+                    <i class="bi bi-chat-left-text"></i>
+                    <span class="cb-mono" th:text="${question.commentCount}">0</span>
+                    <span>条回复</span>
+                </h6>
+
+                <div class="cb-muted small py-3" th:if="${#lists.isEmpty(comments)}">
+                    暂无回复，欢迎分享你的想法或解决方案。
+                </div>
+
+                <div class="py-3 border-top" th:each="comment : ${comments}">
+                    <div class="d-flex gap-3">
+                        <img class="cb-avatar"
+                             th:src="${comment.user != null && comment.user.avatarUrl != null ? comment.user.avatarUrl : '/images/default-avatar.png'}"
+                             alt="avatar"/>
+                        <div class="flex-grow-1 min-w-0">
+                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                <span class="fw-semibold small" th:text="${comment.user != null ? comment.user.name : '匿名用户'}">用户</span>
+                                <span class="cb-muted small cb-mono" th:text="${#dates.format(comment.gmtCreate,'yyyy-MM-dd HH:mm')}"></span>
                             </div>
-                            <!--二级评论-->
-                            <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12 collapse sub-comments"
-                                 th:id="${'comment-'+comment.id}">
-                                <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12">
-                                    <input type="text" class="form-control" placeholder="评论一下……"
-                                           th:id="${'input-'+comment.id}">
-                                    <button type="button" class="btn btn-success pull-right" onclick="comment(this)"
-                                            th:data-id="${comment.id}">评论
-                                    </button>
+                            <div class="mb-2 small" style="white-space: pre-wrap; line-height: 1.65;" th:text="${comment.content}"></div>
+
+                            <div class="d-flex align-items-center gap-2">
+                                <button type="button" class="cb-action-btn"
+                                        th:data-id="${comment.id}"
+                                        th:classappend="${comment.status == 1} ? 'liked'"
+                                        onclick="toggleLike(this)">
+                                    <i class="bi bi-hand-thumbs-up me-1"></i>
+                                    <span class="like-count" th:text="${comment.likedCount}">0</span>
+                                </button>
+                                <button type="button" class="cb-action-btn"
+                                        th:data-id="${comment.id}"
+                                        onclick="toggleSubComments(this)">
+                                    <i class="bi bi-chat me-1"></i>
+                                    <span th:text="${comment.commentCount}">0</span>
+                                </button>
+                            </div>
+
+                            <div class="cb-sub-comments p-3 mt-2 d-none" th:id="${'comment-' + comment.id}">
+                                <div th:id="${'sub-comment-list-' + comment.id}" class="mb-2"></div>
+                                <div class="d-flex gap-2 mt-2">
+                                    <input type="text" class="form-control form-control-sm" placeholder="补充说明或追问..."
+                                           th:id="${'input-' + comment.id}"/>
+                                    <button type="button" class="cb-btn-primary py-1 px-3 flex-shrink-0"
+                                            th:data-id="${comment.id}"
+                                            onclick="postSubComment(this)">回复</button>
                                 </div>
                             </div>
                         </div>
                     </div>
                 </div>
-            </div>
-            <!--回复输入框-->
-            <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12">
-                <h4>
-                    提交回复
-                </h4>
-                <hr class="col-lg-12 col-md-12 col-sm-12 col-xs-12 comment-sp">
-                <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12" id="comment_section">
-                    <div class="media">
-                        <div class="media-left">
-                            <a href="#">
-                                <img class="media-object img-rounded"
-                                     th:src="${session.user != null ? session.user.avatarUrl : '/images/default-avatar.png'}">
-                            </a>
-                        </div>
-                        <div class="media-body">
-                            <h5 class="media-heading">
-                                <span th:text="${session.user != null ? session.user.name : '匿名用户'}"></span>
-                            </h5>
-                        </div>
-                    </div>
-                    <input type="hidden" id="question_id" th:value="${question.id}">
-                    <textarea class="form-control comment" rows="6" id="comment_content"></textarea>
-                    <button type="button" class="btn btn-success btn-comment" onclick="post()">回复</button>
+            </section>
+
+            <!-- New Comment Box -->
+            <section class="cb-card p-3 p-md-4">
+                <h6 class="fw-semibold mb-3">发表回复</h6>
+                <div class="d-flex align-items-center gap-2 mb-3">
+                    <img class="cb-avatar-sm"
+                         th:src="${session.user != null && session.user.avatarUrl != null ? session.user.avatarUrl : '/images/default-avatar.png'}"
+                         alt="avatar"/>
+                    <span class="small fw-semibold"
+                          th:text="${session.user != null ? session.user.name : '未登录（请先登录后参与讨论）'}"></span>
                 </div>
-            </div>
+                <input type="hidden" id="question_id" th:value="${question.id}"/>
+                <textarea class="form-control mb-3" rows="5" id="comment_content"
+                          placeholder="输入你的见解、Prompt 思路或排错方案..."></textarea>
+                <div class="text-end">
+                    <button type="button" class="cb-btn-primary px-4" onclick="postComment()">提交回复</button>
+                </div>
+            </section>
         </div>
 
-        <!--右边信息块-->
-        <div class="col-lg-3 col-md-12 col-sm-12 col-xs-12">
-            <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12">
-                <h4>发起人</h4>
-                <div class="media">
-                    <div class="media-left">
-                        <a href="#">
-                            <img class="media-object img-rounded"
-                                 th:src="${question.user.avatarUrl}">
-                        </a>
-                    </div>
-                    <div class="media-body">
-                        <h5 class="media-heading">
-                            <span th:text="${question.user.name}"></span>
-                        </h5>
+        <!-- Sidebar -->
+        <aside class="col-lg-3">
+            <div class="cb-card p-3 mb-3">
+                <div class="fw-semibold small mb-3">发起人</div>
+                <div class="d-flex align-items-center gap-2">
+                    <img class="cb-avatar"
+                         th:src="${question.user.avatarUrl != null ? question.user.avatarUrl : '/images/default-avatar.png'}"
+                         alt="author"/>
+                    <div class="min-w-0">
+                        <div class="fw-semibold small text-truncate" th:text="${question.user.name}">作者</div>
+                        <div class="cb-muted small text-truncate" th:if="${question.user.bio != null}" th:text="${question.user.bio}"></div>
                     </div>
                 </div>
             </div>
-            <!--微信-->
-            <div th:insert="wechat :: wechat"></div>
 
-            <!--相关问题-->
-            <hr class="col-lg-12 col-md-12 col-sm-12 col-xs-12">
-            <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12">
-                <h4>相关问题</h4>
-                <ul class="question-related">
-                    <li th:each="related : ${relatedQuestions}">
-                        <a th:href="@{'/question/'+ ${related.id}}" th:text="${related.title}"></a>
+            <div th:replace="~{wechat :: wechat}"></div>
+
+            <div class="cb-card p-3" th:if="${!#lists.isEmpty(relatedQuestions)}">
+                <div class="fw-semibold small mb-2">相关分享 / 问题</div>
+                <ul class="list-unstyled mb-0 small">
+                    <li class="py-1 border-bottom" th:each="related : ${relatedQuestions}">
+                        <a class="text-decoration-none cb-text-secondary" th:href="@{'/question/' + ${related.id}}"
+                           th:text="${related.title}">相关问题</a>
                     </li>
                 </ul>
             </div>
-        </div>
+        </aside>
     </div>
-</div>
-<div th:insert="footer :: foot"></div>
+</main>
+
+<div th:replace="~{footer :: foot}"></div>
 </body>
 </html>

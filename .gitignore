@@ -4,6 +4,14 @@ target/
 !**/src/main/**
 !**/src/test/**
 /logs
+/uploads
+
+# Local secrets & overrides
+application-local.yml
+application-local.properties
+.env
+.env.*
+!.env.example
 
 ### STS ###
 .apt_generated
@@ -30,3 +38,7 @@ build/
 
 ### VS Code ###
 .vscode/
+
+### OS ###
+.DS_Store
+Thumbs.db

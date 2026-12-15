@@ -1,0 +1,33 @@
+package com.whoamizq.codebbs.advice;
+
+import com.whoamizq.codebbs.config.AppProperties;
+import org.springframework.web.bind.annotation.ControllerAdvice;
+import org.springframework.web.bind.annotation.ModelAttribute;
+
+/**
+ * Exposes safe, non-secret site configuration (site title, footer, WeChat QR card, GitHub OAuth toggle) to all Thymeleaf views.
+ */
+@ControllerAdvice
+public class GlobalViewAdvice {
+
+    private final AppProperties appProperties;
+
+    public GlobalViewAdvice(AppProperties appProperties) {
+        this.appProperties = appProperties;
+    }
+
+    @ModelAttribute("siteConfig")
+    public AppProperties.Site siteConfig() {
+        return appProperties.getSite();
+    }
+
+    @ModelAttribute("wechatConfig")
+    public AppProperties.Wechat wechatConfig() {
+        return appProperties.getWechat();
+    }
+
+    @ModelAttribute("githubLoginEnabled")
+    public boolean githubLoginEnabled() {
+        return appProperties.getGithub().isEnabled();
+    }
+}

@@ -1,109 +1,117 @@
-<!DOCTYPE HTML>
-<html xmlns:th="http://www.thymeleaf.org">
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="zh-CN">
 <head>
-    <title>whoami码谈--发布问题</title>
-    <head th:insert="import :: head"></head>
-    <head th:insert="import :: markdown"></head>
+    <title th:text="${'发布分享 / 提问 - ' + siteConfig.name}">发布内容</title>
+    <th:block th:replace="~{import :: head}"></th:block>
+    <th:block th:replace="~{import :: markdown}"></th:block>
 </head>
 <body>
-<!--导航栏-->
-<div th:insert="navigation :: nav"></div>
-<!--主要内容-->
-<div class="container-fluid main">
-    <div class="row">
-        <div class="col-lg-9 col-md-12 col-sm-12 col-xs-12">
-            <h2><span class="glyphicon glyphicon-plus" aria-hidden="true"></span> 发起</h2>
-            <hr/>
-            <form action="/publish" method="post">
-                <input type="hidden" name="id" th:value="${id}">
-                <div class="form-group">
-                    <label for="title">问题标题(请简单描述)：</label>
-                    <input type="text" class="form-control" th:value="${title}"
-                           id="title" name="title" placeholder="问题标题..." autocomplete="off">
-                </div>
-                <div class="form-group" id="question-editor">
-                    <label for="description">问题补充(必填，请参照右侧提示)：</label>
-                    <textarea name="description" id="description" style="display: none;"
-                              th:text="${description}"
-                              class="form-control" cols="30" rows="10"></textarea>
-                </div>
-                <script type="text/javascript">
-                    $(function () {
-                        var editor = editormd("question-editor", {
-                            width: "100%",
-                            height: 350,
-                            path: "/js/lib/",
-                            delay: 0,
-                            emoji:true,
-                            syncScrolling : "single",
-                            placeholder: "请输入问题描述",
-                            imageUpload: true,
-                            imageFormats: ["jpg", "jpeg", "gif", "png", "bmp", "webp"],
-                            imageUploadURL: "/file/upload",
-                            saveHTMLToTextarea : true
-                        });
-                    });
-                </script>
-                <div class="form-group">
-                    <label for="tag">添加标签：</label>
-                    <input type="text" class="form-control" id="tag"
-                           th:value="${tag}" name="tag" placeholder="输入标签，以，分隔..."
-                           autocomplete="off" onclick="showSelectTag()">
-                    <!--推荐标签-->
-                    <div id="select-tag" class="publish-tag-tab">
-                        <ul class="nav nav-tabs" role="tablist">
-                            <!--默认选中第一个-->
-                            <li role="presentation" th:each="selectCategory,selectCategoryStat: ${tags}"
-                                th:class="${selectCategoryStat.first ? 'active':''}">
-                                <a th:href="${'#'+selectCategory.categoryName}" aria-controls="home" role="tab"
-                                   data-toggle="tab" th:text="${selectCategory.categoryName}"></a>
-                            </li>
-                        </ul>
-                        <div class="tab-content">
-                            <div role="tabpanel" th:id="${selectCategory.categoryName}"
-                                 th:each="selectCategory: ${tags}"
-                                 th:class="${selectCategoryStat.first ? 'active tab-pane':'tab-pane'}">
-                                <span>
-                                    <span th:each="selectTag: ${selectCategory.tags}">
-                                    <span class="codebbs-tag" onclick="selectTag(this)"
-                                          th:data-tag="${selectTag}"
-                                          th:text="${' '+selectTag}">
-                                    </span>
-                                    </span>
-                                </span>
-                            </div>
-                        </div>
+<div th:replace="~{navigation :: nav}"></div>
+
+<main class="container my-4">
+    <div class="row g-4">
+        <div class="col-lg-9">
+            <div class="cb-card p-3 p-md-4">
+                <h5 class="fw-bold mb-3" style="letter-spacing: -0.02em;"
+                    th:text="${id != null ? '编辑内容' : '发布技术分享 / 提问'}">发布内容</h5>
+
+                <div class="alert alert-danger py-2 small" th:if="${error != null}" th:text="${error}"></div>
+
+                <form th:action="@{/publish}" method="post">
+                    <input type="hidden" name="id" th:value="${id}"/>
+
+                    <div class="mb-3">
+                        <label for="title" class="form-label small fw-semibold">标题</label>
+                        <input type="text" class="form-control" id="title" name="title"
+                               th:value="${title}" maxlength="120" autocomplete="off"
+                               placeholder="一句话概括你的 AI 实践、技术经验或遇到的问题..."/>
                     </div>
-                </div>
-                <!--错误信息提示以及发布按钮-->
-                <div class="container-fluid main">
-                    <div class="row">
-                        <div class="col-lg-9 col-md-12 col-sm-12 col-xs-12">
-                            <div class="alert alert-danger col-lg-12 col-md-12 col-sm-12 col-xs-12"
-                                 th:text="${error}" th:if="${error!=null}">
-                            </div>
+
+                    <div class="mb-3">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <label for="description" class="form-label small fw-semibold mb-0">正文（Markdown，支持按钮传图与 Ctrl+V 直接粘贴截图）</label>
+                            <span id="editor-upload-status" class="small cb-mono cb-muted"></span>
                         </div>
-                        <div class="col-lg-3 col-md-12 col-sm-12 col-xs-12">
-                            <button type="submit" class="btn btn-success btn-publish ">
-                                发布
+                        <div class="cb-editor-toolbar d-flex flex-wrap gap-1 align-items-center">
+                            <button type="button" class="cb-btn-ghost py-1 px-2" data-md-action="heading" title="标题">H</button>
+                            <button type="button" class="cb-btn-ghost py-1 px-2" data-md-action="bold" title="加粗"><i class="bi bi-type-bold"></i></button>
+                            <button type="button" class="cb-btn-ghost py-1 px-2" data-md-action="italic" title="斜体"><i class="bi bi-type-italic"></i></button>
+                            <button type="button" class="cb-btn-ghost py-1 px-2" data-md-action="code" title="代码块"><i class="bi bi-code-slash"></i></button>
+                            <button type="button" class="cb-btn-ghost py-1 px-2" data-md-action="quote" title="引用"><i class="bi bi-quote"></i></button>
+                            <button type="button" class="cb-btn-ghost py-1 px-2" data-md-action="list" title="列表"><i class="bi bi-list-ul"></i></button>
+                            <button type="button" class="cb-btn-ghost py-1 px-2" data-md-action="link" title="链接"><i class="bi bi-link-45deg"></i></button>
+                            <button type="button" class="cb-btn-ghost py-1 px-2" id="btn-upload-image" title="上传图片">
+                                <i class="bi bi-image"></i><span>传图</span>
+                            </button>
+                            <input type="file" id="editor-image-input" accept="image/*" class="d-none"/>
+                            <button type="button" class="cb-btn-ghost py-1 px-2 ms-auto" id="btn-toggle-preview">
+                                <i class="bi bi-eye"></i><span>预览</span>
                             </button>
                         </div>
+                        <textarea class="form-control cb-editor-textarea" id="description" name="description"
+                                  placeholder="写下你的使用心得、Prompt 模板、排错步骤或问题背景..."
+                                  th:text="${description}"></textarea>
+                        <div id="editor-preview" class="cb-editor-preview markdown-body d-none"></div>
                     </div>
-                </div>
-            </form>
-        </div>
-        <!--右边提示栏-->
-        <div class="col-lg-3 col-md-12 col-sm-12 col-xs-12">
-            <h3>问题发起指南</h3>
-            • 问题标题: 请用精简的语言描述您发布的问题，不超过25字 <br>
-            • 问题补充: 详细补充您的问题内容，并确保问题描述清晰直观, 并提供一些相关的资料<br>
-            • 选择标签: 选择一个或者多个合适的标签，用逗号隔开，每个标签不超过10个字<br>
 
-            <img class="img-thumbnail publish-codebbs" src="/images/codebbs-tan.png">
+                    <div class="mb-4">
+                        <label for="tag" class="form-label small fw-semibold">标签（点击下方分类快速添加，多个用逗号分隔）</label>
+                        <input type="text" class="form-control" id="tag" name="tag"
+                               th:value="${tag}" autocomplete="off"
+                               placeholder="例如：AI实践,Prompt,SpringBoot"
+                               onclick="showSelectTag()"/>
 
+                        <div id="select-tag" class="cb-card-subtle p-3 mt-2">
+                            <ul class="nav nav-pills cb-tag-tabs mb-2 small gap-1" role="tablist">
+                                <li class="nav-item" role="presentation" th:each="cat, stat : ${tags}">
+                                    <button type="button" class="nav-link py-1 px-2"
+                                            th:classappend="${stat.first} ? 'active'"
+                                            data-bs-toggle="tab"
+                                            th:data-bs-target="${'#tag-cat-' + stat.index}"
+                                            th:text="${cat.categoryName}">分类</button>
+                                </li>
+                            </ul>
+                            <div class="tab-content pt-1">
+                                <div class="tab-pane fade"
+                                     th:each="cat, stat : ${tags}"
+                                     th:id="${'tag-cat-' + stat.index}"
+                                     th:classappend="${stat.first} ? 'show active'">
+                                    <span class="cb-tag"
+                                          th:each="selectTag : ${cat.tags}"
+                                          th:data-tag="${selectTag}"
+                                          th:text="'#' + ${selectTag}"
+                                          onclick="selectTag(this)">#Tag</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="d-flex justify-content-end gap-2">
+                        <a th:href="@{/}" class="cb-btn-ghost">取消</a>
+                        <button type="submit" class="cb-btn-primary px-4">
+                            <i class="bi bi-send"></i><span>发布</span>
+                        </button>
+                    </div>
+                </form>
+            </div>
         </div>
+
+        <aside class="col-lg-3">
+            <div class="cb-card p-3 mb-3">
+                <div class="fw-semibold small mb-2">创作指南</div>
+                <ul class="small cb-text-secondary ps-3 mb-0">
+                    <li class="mb-2"><strong>标题清晰</strong>：直接说明主题、AI 工具或关键报错。</li>
+                    <li class="mb-2"><strong>结构完整</strong>：可包含场景、Prompt/代码与最终效果。</li>
+                    <li class="mb-2"><strong>截图直贴</strong>：支持「传图」或在编辑框直接 Ctrl+V 粘贴截图。</li>
+                    <li><strong>标签精准</strong>：选 1–4 个相关标签方便检索。</li>
+                </ul>
+            </div>
+
+            <div th:replace="~{wechat :: wechat}"></div>
+        </aside>
     </div>
-</div>
-<div th:insert="footer :: foot"></div>
+</main>
+
+<div th:replace="~{footer :: foot}"></div>
 </body>
 </html>

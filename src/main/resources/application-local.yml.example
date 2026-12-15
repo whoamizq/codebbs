@@ -1,0 +1,49 @@
+# Copy this file to application-local.yml (git-ignored) and start with:
+#   ./mvnw spring-boot:run -Dspring-boot.run.profiles=local
+# Or configure via environment variables directly.
+
+server:
+  port: 18181
+
+spring:
+  datasource:
+    url: jdbc:mysql://localhost:3306/codebbs?useUnicode=true&characterEncoding=utf8&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Shanghai
+    username: root
+    password: your_mysql_password
+  data:
+    redis:
+      host: localhost
+      port: 6379
+      password: ""
+
+app:
+  site:
+    name: CodeBBS 码谈
+    subtitle: AI 实践、技术分享与问题解决社区
+  wechat:
+    enabled: true
+    title: 联系作者 / 加入交流群
+    description: 扫码添加微信，交流 AI 工具与工程实践
+    qrcode-url: /images/wechat.jpg
+  github:
+    # Optional: configure to enable "Sign in with GitHub"
+    client-id: your_github_client_id
+    client-secret: your_github_client_secret
+    redirect-uri: http://localhost:18181/callback
+  storage:
+    # Default: mysql (LONGBLOB in file_storage table, served via /files/{id})
+    # Optional: local (filesystem ./uploads) or s3 (MinIO / AWS S3 / OSS / R2)
+    type: mysql
+    mysql:
+      url-prefix: /files
+    local:
+      dir: ./uploads
+      url-prefix: /uploads
+    s3:
+      endpoint: http://localhost:9000
+      region: us-east-1
+      bucket: codebbs
+      access-key: minioadmin
+      secret-key: minioadmin
+      public-url-prefix: http://localhost:9000/codebbs
+      path-style-access: true

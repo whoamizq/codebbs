@@ -1,103 +1,103 @@
-<!DOCTYPE HTML>
-<html xmlns:th="http://www.thymeleaf.org">
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="zh-CN">
 <head>
-    <title th:text="${sectionName}"></title>
-    <head th:insert="import :: head"></head>
-
+    <title th:text="${sectionName + ' - ' + siteConfig.name}">个人中心</title>
+    <th:block th:replace="~{import :: head}"></th:block>
 </head>
 <body>
-<div th:insert="navigation :: nav"></div>
-<div class="container-fluid main profile">
-    <div class="row">
-        <div class="col-lg-9 col-md-12 col-sm-12 col-xs-12">
-            <h2><span th:text="${sectionName}"></span></h2>
-            <hr/>
-            <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12" th:if="${section == 'questions'}">
-                <div class="media" th:each="question : ${pagination.data}">
-                    <div class="media-left">
-                        <a href="#">
-                            <img class="media-object img-rounded"
-                                 th:src="${question.user.avatarUrl}">
-                        </a>
+<div th:replace="~{navigation :: nav}"></div>
+
+<main class="container my-4">
+    <div class="row g-4">
+        <div class="col-lg-9">
+            <div class="cb-card p-3 p-md-4">
+                <h5 class="fw-bold pb-3 border-bottom mb-3" th:text="${sectionName}">我的发布</h5>
+
+                <div th:if="${section == 'questions'}">
+                    <div class="cb-muted small text-center py-4" th:if="${#lists.isEmpty(pagination.data)}">
+                        你还没有发布过内容，<a th:href="@{/publish}">去写一篇</a>吧。
                     </div>
-                    <div class="media-body">
-                        <h4 class="media-heading">
-                            <a th:href="@{'/question/'+ ${question.id}}" th:text="${question.title}"></a>
-                        </h4>
-                        <span class="text-desc">
-                            <span th:text="${question.commentCount}"></span> 个回复 • <span
-                                    th:text="${question.viewCount}"></span> 次浏览 • <span
-                                    th:text="${#dates.format(question.gmtCreate,'yyyy-MM-dd HH:mm')}"></span> •
-                            <a th:href="@{'/publish/'+${question.id}}" class="community-menu"
-                               th:if="${session.user != null and session.user.id == question.creator}">
-                                <span class="glyphicon glyphicon-pencil" aria-hidden="true">编辑</span>
-                            </a>
-                        </span>
+                    <div class="py-3 border-bottom d-flex justify-content-between align-items-start gap-3"
+                         th:each="question : ${pagination.data}">
+                        <div>
+                            <div class="mb-1">
+                                <a class="cb-post-title" th:href="@{'/question/' + ${question.id}}"
+                                   th:text="${question.title}">标题</a>
+                            </div>
+                            <div class="cb-muted small cb-mono d-flex flex-wrap gap-3">
+                                <span><span th:text="${question.commentCount}">0</span> 回复</span>
+                                <span><span th:text="${question.viewCount}">0</span> 浏览</span>
+                                <span th:text="${#dates.format(question.gmtCreate,'yyyy-MM-dd HH:mm')}"></span>
+                            </div>
+                        </div>
+                        <a th:if="${session.user != null && session.user.id == question.creator}"
+                           th:href="@{'/publish/' + ${question.id}}"
+                           class="cb-btn-ghost py-1 px-2 flex-shrink-0">编辑</a>
                     </div>
                 </div>
-            </div>
-            <!--未读消息，回复通知内容-->
-            <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12" th:if="${section == 'replies'}">
-                <div class="media" th:each="notification : ${pagination.data}">
-                    <div class="media-body">
-                        <p class="media-heading">
-                            <span th:text="${notification.notifierName +' ' + notification.typeName + ' '}"></span>
-                            <a th:href="@{'/notification/'+ ${notification.id}}"
-                               th:text="${notification.outerTitle}">
-                            </a>
-                            <span class="label label-danger" th:if="${notification.status == 0}">未读</span>
-                        </p>
+
+                <div th:if="${section == 'replies'}">
+                    <div class="cb-muted small text-center py-4" th:if="${#lists.isEmpty(pagination.data)}">
+                        暂无回复通知。
+                    </div>
+                    <div class="py-3 border-bottom d-flex justify-content-between align-items-center gap-2"
+                         th:each="notification : ${pagination.data}">
+                        <div class="small">
+                            <span class="fw-semibold" th:text="${notification.notifierName}">用户</span>
+                            <span class="cb-muted mx-1" th:text="${notification.typeName}">回复了</span>
+                            <a class="fw-semibold text-decoration-none"
+                               th:href="@{'/notification/' + ${notification.id}}"
+                               th:text="${notification.outerTitle}">标题</a>
+                        </div>
+                        <span class="badge bg-danger" th:if="${notification.status == 0}">未读</span>
+                        <span class="cb-tag" th:if="${notification.status != 0}">已读</span>
                     </div>
                 </div>
-            </div>
-            <!--分页-->
-            <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12">
-                <nav aria-label="Page navigation">
-                    <ul class="pagination">
-                        <li th:if="${pagination.showFirstPage == 'false'}">
-                            <a th:href="@{'/profile/'+${section}(page=${1})}"
-                               aria-label="Previous">
-                                <span aria-hidden="true">&lt;&lt;</span>
-                            </a>
-                        </li>
-                        <li th:if="${pagination.showPrevious}">
-                            <a th:href="@{'/profile/'+${section}(page=${pagination.page - 1})}" aria-label="Previous">
-                                <span aria-hidden="true">&lt;</span>
-                            </a>
-                        </li>
 
-                        <li th:each="page : ${pagination.pages}" th:class="${pagination.page == page}? 'active' : ''">
-                            <a th:href="@{'/profile/'+${section}(page=${page})}" th:text="${page}"></a>
+                <nav aria-label="Page navigation" class="mt-4" th:if="${pagination.totalPage > 1}">
+                    <ul class="pagination pagination-sm justify-content-center mb-0">
+                        <li class="page-item" th:if="${pagination.showFirstPage}">
+                            <a class="page-link" th:href="@{'/profile/' + ${section}(page=1)}">&laquo;</a>
                         </li>
-
-                        <li th:if="${pagination.showNext}">
-                            <a th:href="@{'/profile/'+${section}(page=${pagination.page +1})}" aria-label="Previous">
-                                <span aria-hidden="true">&gt;</span>
-                            </a>
+                        <li class="page-item" th:if="${pagination.showPrevious}">
+                            <a class="page-link" th:href="@{'/profile/' + ${section}(page=${pagination.page - 1})}">&lsaquo;</a>
                         </li>
-                        <li th:if="${pagination.showEndPage}">
-                            <a th:href="@{'/profile/'+${section}(page=${pagination.totalPage})}" aria-label="Previous">
-                                <span aria-hidden="true">&gt;&gt;</span>
-                            </a>
+                        <li class="page-item" th:each="p : ${pagination.pages}"
+                            th:classappend="${pagination.page == p} ? 'active'">
+                            <a class="page-link" th:href="@{'/profile/' + ${section}(page=${p})}" th:text="${p}">1</a>
+                        </li>
+                        <li class="page-item" th:if="${pagination.showNext}">
+                            <a class="page-link" th:href="@{'/profile/' + ${section}(page=${pagination.page + 1})}">&rsaquo;</a>
+                        </li>
+                        <li class="page-item" th:if="${pagination.showEndPage}">
+                            <a class="page-link" th:href="@{'/profile/' + ${section}(page=${pagination.totalPage})}">&raquo;</a>
                         </li>
                     </ul>
                 </nav>
             </div>
         </div>
-        <!--右边按钮-->
-        <div class="col-lg-3 col-md-12 col-sm-12 col-xs-12">
-            <div class="list-group section">
-                <a href="/profile/questions"
-                   th:class="${section == 'questions'}? 'active list-group-item' : 'list-group-item'">我的问题</a>
-                <a href="/profile/replies"
-                   th:class="${section == 'replies'}? 'active list-group-item' : 'list-group-item'">
-                    最新回复
-                    <span class="badge" th:text="${session.unreadCount}"></span>
+
+        <aside class="col-lg-3">
+            <div class="list-group mb-3">
+                <a th:href="@{/profile/questions}"
+                   class="list-group-item list-group-item-action"
+                   th:classappend="${section == 'questions'} ? 'active'">
+                    <i class="bi bi-file-text me-2"></i>我的发布
+                </a>
+                <a th:href="@{/profile/replies}"
+                   class="list-group-item list-group-item-action d-flex justify-content-between align-items-center"
+                   th:classappend="${section == 'replies'} ? 'active'">
+                    <span><i class="bi bi-bell me-2"></i>最新回复</span>
+                    <span class="badge bg-danger rounded-pill cb-mono"
+                          th:if="${session.unreadCount != null && session.unreadCount > 0}"
+                          th:text="${session.unreadCount}">0</span>
                 </a>
             </div>
-        </div>
+            <div th:replace="~{wechat :: wechat}"></div>
+        </aside>
     </div>
-</div>
-<div th:insert="footer :: foot"></div>
+</main>
+
+<div th:replace="~{footer :: foot}"></div>
 </body>
 </html>

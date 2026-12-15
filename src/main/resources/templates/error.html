@@ -1,20 +1,25 @@
-<!DOCTYPE HTML>
-<html xmlns:th="http://www.thymeleaf.org">
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="zh-CN">
 <head>
-    <title>whoami代码论坛-错误</title>
-    <head th:insert="import :: head"></head>
-
+    <title th:text="${'页面提示 - ' + siteConfig.name}">出错了</title>
+    <th:block th:replace="~{import :: head}"></th:block>
 </head>
 <body>
-<div th:insert="navigation :: nav"></div>
-<div class="jumbotron" style="min-height: 300px;">
-    <div class="col-lg-6 col-md-12 col-sm-12 col-xs-12"><h1>出错啦！！！</h1>
-        <p th:text="${message}">服务太热啦，要不然稍等下再来试试~</p>
-        <p><a class="btn btn-primary btn-lg" href="/" role="button">回到主页</a></p>
+<div th:replace="~{navigation :: nav}"></div>
+
+<main class="container my-5">
+    <div class="row justify-content-center">
+        <div class="col-md-6">
+            <div class="cb-card p-5 text-center">
+                <i class="bi bi-exclamation-triangle fs-1 d-block mb-3"></i>
+                <h5 class="fw-bold mb-2">遇到一点小问题</h5>
+                <p class="cb-muted small mb-4" th:text="${message != null ? message : '服务暂时繁忙，请稍后再试。'}">出错了</p>
+                <a th:href="@{/}" class="cb-btn-primary px-4">返回首页</a>
+            </div>
+        </div>
     </div>
-    <div class="col-lg-6 col-md-12 col-sm-12 col-xs-12">
-        <img class="img-thumbnail" style="width: 35%;" src="/images/wechat.jpg">
-    </div>
-</div>
+</main>
+
+<div th:replace="~{footer :: foot}"></div>
 </body>
 </html>

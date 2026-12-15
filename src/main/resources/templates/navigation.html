@@ -1,51 +1,94 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org">
 <body>
-<div th:fragment="nav">
-    <!--导航栏-->
-    <nav class="navbar navbar-default">
-        <div class="container-fluid">
-            <div class="navbar-header">
-                <button type="button" class="navbar-toggle collapsed"
-                        data-toggle="collapse" data-target="#bs-example-navbar-collapse-1"
-                        aria-expanded="false">
-                    <span class="sr-only">whoami代码论谈</span>
-                </button>
-                <a class="navbar-brand" href="/">whoami代码论谈</a>
-            </div>
-            <div class="collapse navbar-collapse" id="bs-example-navbar-collapse-1">
-                <form class="navbar-form navbar-left" action="/" method="get">
-                    <div class="form-group">
-                        <input type="text" class="form-control" name="search" placeholder="搜索问题、话题">
-                    </div>
-                    <button type="submit" class="btn btn-default">搜索</button>
+<header th:fragment="nav" class="cb-navbar sticky-top">
+    <nav class="navbar navbar-expand-lg py-1">
+        <div class="container">
+            <a class="navbar-brand fw-bold d-flex align-items-center gap-2" th:href="@{/}">
+                <img th:src="@{/images/logo.png}" alt="logo" width="24" height="24" class="rounded"/>
+                <span th:text="${siteConfig.name}">CodeBBS</span>
+            </a>
+
+            <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#cbNavbar"
+                    aria-controls="cbNavbar" aria-expanded="false" aria-label="Toggle navigation">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+
+            <div class="collapse navbar-collapse" id="cbNavbar">
+                <form class="d-flex my-2 my-lg-0 me-auto ms-lg-3 cb-search-wrap" th:action="@{/}" method="get">
+                    <i class="bi bi-search cb-search-icon"></i>
+                    <input type="text" id="cb-global-search" class="form-control form-control-sm cb-search-input"
+                           name="search" th:value="${search}" placeholder="搜索 AI 实践、Prompt、排错..."/>
+                    <span class="cb-kbd-hint d-none d-lg-inline">/</span>
                 </form>
 
-
-                <ul class="nav navbar-nav navbar-right">
-                    <li th:if="${session.user != null}">
-                        <a href="/publish">发布问题</a>
-                    </li>
-                    <li><a href="/profile/replies">消息 <span class="badge" th:text="${session.unreadCount}"></span></a>
-                    </li>
-                    <li class="dropdown" th:if="${session.user != null}">
-                        <a href="#" class="dropdown-toggle" data-toggle="dropdown" role="button"
-                           aria-haspopup="true" aria-expanded="false">
-                            <span th:text="${session.user.getName()}"></span>
-                            <span class="caret"></span>
-                        </a>
-                        <ul class="dropdown-menu">
-                            <li><a href="/profile/questions">我的问题</a></li>
-                            <li><a href="/logout">退出登录</a></li>
+                <ul class="navbar-nav align-items-lg-center gap-2">
+                    <!-- Theme Switcher: Auto / Light / Dark -->
+                    <li class="nav-item dropdown">
+                        <button class="cb-btn-ghost py-1 px-2" type="button" data-bs-toggle="dropdown"
+                                aria-expanded="false" title="切换黑白主题">
+                            <i id="cb-theme-icon" class="bi bi-circle-half"></i>
+                        </button>
+                        <ul class="dropdown-menu dropdown-menu-end">
+                            <li>
+                                <button type="button" class="dropdown-item d-flex align-items-center gap-2"
+                                        data-theme-option="auto" onclick="setThemeMode('auto')">
+                                    <i class="bi bi-circle-half"></i><span>跟随系统</span>
+                                </button>
+                            </li>
+                            <li>
+                                <button type="button" class="dropdown-item d-flex align-items-center gap-2"
+                                        data-theme-option="light" onclick="setThemeMode('light')">
+                                    <i class="bi bi-sun"></i><span>浅色模式</span>
+                                </button>
+                            </li>
+                            <li>
+                                <button type="button" class="dropdown-item d-flex align-items-center gap-2"
+                                        data-theme-option="dark" onclick="setThemeMode('dark')">
+                                    <i class="bi bi-moon-stars"></i><span>深色模式</span>
+                                </button>
+                            </li>
                         </ul>
                     </li>
-                    <li th:if="${session.user == null}">
-                        <a th:href="@{https://github.com/login/oauth/authorize(client_id='0d7350863c9200f3a014',redirect_uri=${#httpServletRequest.getServletContext().getAttribute('redirectUri')},scope='user',state=1)}">GitHub登录</a>
+
+                    <li class="nav-item" th:if="${session.user != null}">
+                        <a class="cb-btn-primary py-1" th:href="@{/publish}">
+                            <i class="bi bi-plus-lg"></i><span>发布</span>
+                        </a>
+                    </li>
+                    <li class="nav-item" th:if="${session.user != null}">
+                        <a class="nav-link px-2" th:href="@{/profile/replies}">
+                            <i class="bi bi-bell"></i>
+                            <span class="badge rounded-pill bg-danger ms-1 cb-mono"
+                                  th:if="${session.unreadCount != null && session.unreadCount > 0}"
+                                  th:text="${session.unreadCount}">0</span>
+                        </a>
+                    </li>
+                    <li class="nav-item dropdown" th:if="${session.user != null}">
+                        <a class="nav-link dropdown-toggle d-flex align-items-center gap-2" href="#"
+                           role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                            <img class="cb-avatar-sm"
+                                 th:src="${session.user.avatarUrl != null ? session.user.avatarUrl : '/images/default-avatar.png'}"
+                                 alt="avatar"/>
+                            <span th:text="${session.user.name}">User</span>
+                        </a>
+                        <ul class="dropdown-menu dropdown-menu-end">
+                            <li><a class="dropdown-item" th:href="@{/profile/questions}"><i class="bi bi-file-text me-2"></i>我的发布</a></li>
+                            <li><a class="dropdown-item" th:href="@{/profile/replies}"><i class="bi bi-chat-dots me-2"></i>我的消息</a></li>
+                            <li><hr class="dropdown-divider"/></li>
+                            <li><a class="dropdown-item text-danger" th:href="@{/logout}"><i class="bi bi-box-arrow-right me-2"></i>退出登录</a></li>
+                        </ul>
+                    </li>
+                    <li class="nav-item" th:if="${session.user == null}">
+                        <a class="cb-btn-ghost py-1" th:href="@{/login}">登录</a>
+                    </li>
+                    <li class="nav-item" th:if="${session.user == null}">
+                        <a class="cb-btn-primary py-1" th:href="@{/register}">注册</a>
                     </li>
                 </ul>
             </div>
         </div>
     </nav>
-</div>
+</header>
 </body>
 </html>

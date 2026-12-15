@@ -1,103 +1,149 @@
-<!DOCTYPE HTML>
-<html xmlns:th="http://www.thymeleaf.org">
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="zh-CN">
 <head>
-    <title>whoami代码论谈-首页</title>
-    <head th:insert="import :: head"></head>
-    <script type="application/javascript">
-        window.onload = function () {
-            var closable = window.localStorage.getItem("closable");
-            if (closable == "true") {
-                window.close();
-                window.localStorage.removeItem("closable");
-            }
-        }
-    </script>
+    <title th:text="${siteConfig.name + ' - ' + siteConfig.subtitle}">CodeBBS</title>
+    <th:block th:replace="~{import :: head}"></th:block>
 </head>
 <body>
-<div th:insert="navigation :: nav"></div>
-<div class="container-fluid main">
-    <div class="row">
-        <div class="col-lg-9 col-md-12 col-sm-12 col-xs-12">
-            <h3><span class="glyphicon glyphicon-list" aria-hidden="true"></span> 发现</h3>
-            <ul class="nav nav-tabs">
-                <li role="presentation" th:class="${sort == 'new' || sort == '' ? 'active':''}">
-                    <a th:href="@{/(sort='new')}">最新</a>
-                </li>
-                <li role="presentation" th:class="${sort == 'hot30' ? 'active':''}">
-                    <a th:href="@{/(sort='hot30')}">30天最热</a>
-                </li>
-                <li role="presentation" th:class="${sort == 'hot7' ? 'active':''}">
-                    <a th:href="@{/(sort='hot7')}">7天最热</a>
-                </li>
-                <li role="presentation" th:class="${sort == 'hot' ? 'active':''}">
-                    <a th:href="@{/(sort='hot')}">最热</a>
-                </li>
-                <li role="presentation" th:class="${sort == 'no' ? 'active':''}">
-                    <a th:href="@{/(sort='no')}" class="red">消灭零回复</a>
-                </li>
-            </ul>
-            <div class="media" th:each="question : ${pagination.data}">
-                <div class="media-left">
-                    <a href="#">
-                        <img class="media-object img-rounded" th:src="${question.user.avatarUrl}">
+<div th:replace="~{navigation :: nav}"></div>
+
+<main class="container my-4">
+    <!-- Compact Arena-style Page Header -->
+    <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4 pb-3 border-bottom">
+        <div>
+            <h4 class="fw-bold mb-1" style="letter-spacing: -0.02em;" th:text="${siteConfig.name}">CodeBBS</h4>
+            <p class="cb-text-secondary small mb-0" th:text="${siteConfig.subtitle}">AI 实践、技术分享与问题解决社区</p>
+        </div>
+        <div class="d-flex align-items-center gap-2">
+            <div class="cb-pills">
+                <a class="cb-pill" th:classappend="${sort == null || sort == '' || sort == 'new'} ? 'active'"
+                   th:href="@{/(sort='new',search=${search},tag=${tag})}">最新</a>
+                <a class="cb-pill" th:classappend="${sort == 'hot7'} ? 'active'"
+                   th:href="@{/(sort='hot7',search=${search},tag=${tag})}">7天最热</a>
+                <a class="cb-pill" th:classappend="${sort == 'hot30'} ? 'active'"
+                   th:href="@{/(sort='hot30',search=${search},tag=${tag})}">30天最热</a>
+                <a class="cb-pill" th:classappend="${sort == 'hot'} ? 'active'"
+                   th:href="@{/(sort='hot',search=${search},tag=${tag})}">总榜</a>
+                <a class="cb-pill" th:classappend="${sort == 'no'} ? 'active'"
+                   th:href="@{/(sort='no',search=${search},tag=${tag})}">待解答</a>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <!-- Main Leaderboard-style Feed -->
+        <div class="col-lg-9">
+            <!-- Active Filter Banner -->
+            <div class="cb-card-subtle py-2 px-3 small d-flex justify-content-between align-items-center mb-3"
+                 th:if="${(search != null && !#strings.isEmpty(search)) || (tag != null && !#strings.isEmpty(tag))}">
+                <div class="d-flex align-items-center flex-wrap gap-2">
+                    <span class="cb-muted">筛选条件</span>
+                    <span class="cb-tag active" th:if="${tag != null && !#strings.isEmpty(tag)}" th:text="'#' + ${tag}"></span>
+                    <span class="cb-tag" th:if="${search != null && !#strings.isEmpty(search)}" th:text="'关键词: ' + ${search}"></span>
+                </div>
+                <a th:href="@{/}" class="small text-decoration-none cb-muted">清除</a>
+            </div>
+
+            <div class="cb-card">
+                <!-- Desktop Table Header -->
+                <div class="cb-table-head">
+                    <div>话题 / 分享</div>
+                    <div class="text-end">回复</div>
+                    <div class="text-end">浏览</div>
+                    <div class="text-end">发布时间</div>
+                </div>
+
+                <!-- Empty State -->
+                <div class="text-center py-5 px-3 cb-muted" th:if="${#lists.isEmpty(pagination.data)}">
+                    <i class="bi bi-terminal fs-2 d-block mb-2"></i>
+                    <p class="small mb-3">暂无内容，来发布第一篇 AI 实践、Prompt 经验或技术排错吧。</p>
+                    <a th:href="${session.user != null ? '/publish' : '/login'}" class="cb-btn-primary">
+                        <i class="bi bi-plus-lg"></i><span>发布第一篇</span>
                     </a>
                 </div>
-                <div class="media-body">
-                    <h4 class="media-heading">
-                        <a th:href="@{'/question/'+ ${question.id}}" th:text="${question.title}"></a>
-                    </h4>
-                    <span class="text-desc"><span
-                            th:text="${question.commentCount}"></span> 个回复 · <span
-                            th:text="${question.viewCount}"></span> 次浏览 · <span
-                            th:text="${#dates.format(question.gmtCreate,'yyyy-MM-dd HH:mm')}"></span></span>
+
+                <!-- Structured Rows -->
+                <div class="cb-post-row" th:each="question : ${pagination.data}">
+                    <div class="d-flex gap-3 align-items-start min-w-0">
+                        <img class="cb-avatar mt-1"
+                             th:src="${question.user != null && question.user.avatarUrl != null ? question.user.avatarUrl : '/images/default-avatar.png'}"
+                             alt="avatar"/>
+                        <div class="min-w-0 flex-grow-1">
+                            <div class="mb-1">
+                                <a class="cb-post-title" th:href="@{'/question/' + ${question.id}}"
+                                   th:text="${question.title}">标题</a>
+                            </div>
+                            <div class="d-flex flex-wrap align-items-center gap-1">
+                                <span class="small cb-muted me-2"
+                                      th:text="${question.user != null ? question.user.name : '匿名用户'}">作者</span>
+                                <a class="cb-tag"
+                                   th:if="${question.tag != null && !#strings.isEmpty(question.tag)}"
+                                   th:each="t : ${#strings.arraySplit(question.tag, ',')}"
+                                   th:href="@{/(page=1,tag=${#strings.trim(t)},sort=${sort})}"
+                                   th:text="'#' + ${#strings.trim(t)}">#Tag</a>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Desktop Metrics -->
+                    <div class="cb-metric cb-metric-strong d-none d-md-block" th:text="${question.commentCount}">0</div>
+                    <div class="cb-metric d-none d-md-block" th:text="${question.viewCount}">0</div>
+                    <div class="cb-metric d-none d-md-block" th:text="${#dates.format(question.gmtCreate,'yyyy-MM-dd HH:mm')}"></div>
+
+                    <!-- Mobile Compact Metrics -->
+                    <div class="d-flex d-md-none gap-3 small cb-muted cb-mono ps-5">
+                        <span><i class="bi bi-chat me-1"></i><span th:text="${question.commentCount}">0</span></span>
+                        <span><i class="bi bi-eye me-1"></i><span th:text="${question.viewCount}">0</span></span>
+                        <span th:text="${#dates.format(question.gmtCreate,'MM-dd HH:mm')}"></span>
+                    </div>
                 </div>
             </div>
-            <nav aria-label="Page navigation">
-                <ul class="pagination">
-                    <!--页码显示，实现分页-->
-                    <li th:if="${pagination.showFirstPage == 'false'}">
-                        <a th:href="@{/(page=1,search=${search},tag=${tag},sort=${sort})}" aria-label="Previous">
-                            <span aria-hidden="true">&lt;&lt;</span>
-                        </a>
-                    </li>
-                    <li th:if="${pagination.showPrevious}">
-                        <a th:href="@{/(page=${pagination.page - 1},search=${search},tag=${tag},sort=${sort})}"
-                           aria-label="Previous">
-                            <span aria-hidden="true">&lt;</span>
-                        </a>
-                    </li>
-                    <li th:each="page : ${pagination.pages}" th:class="${pagination.page == page}? 'active' : ''">
-                        <a th:href="@{/(page=${page},search=${search},tag=${tag},sort=${sort})}" th:text="${page}"></a>
-                    </li>
 
-                    <li th:if="${pagination.showNext}">
-                        <a th:href="@{/(page=${pagination.page +1 },search=${search},tag=${tag},sort=${sort})}"
-                           aria-label="Previous">
-                            <span aria-hidden="true">&gt;</span>
-                        </a>
+            <!-- Pagination -->
+            <nav aria-label="Page navigation" class="mt-4" th:if="${pagination.totalPage > 1}">
+                <ul class="pagination pagination-sm justify-content-center mb-0">
+                    <li class="page-item" th:if="${pagination.showFirstPage}">
+                        <a class="page-link" th:href="@{/(page=1,search=${search},tag=${tag},sort=${sort})}">&laquo;</a>
                     </li>
-                    <li th:if="${pagination.showEndPage}">
-                        <a th:href="@{/(page=${pagination.totalPage},search=${search},tag=${tag},sort=${sort})}"
-                           aria-label="Previous">
-                            <span aria-hidden="true">&gt;&gt;</span>
-                        </a>
+                    <li class="page-item" th:if="${pagination.showPrevious}">
+                        <a class="page-link" th:href="@{/(page=${pagination.page - 1},search=${search},tag=${tag},sort=${sort})}">&lsaquo;</a>
+                    </li>
+                    <li class="page-item" th:each="p : ${pagination.pages}"
+                        th:classappend="${pagination.page == p} ? 'active'">
+                        <a class="page-link" th:href="@{/(page=${p},search=${search},tag=${tag},sort=${sort})}"
+                           th:text="${p}">1</a>
+                    </li>
+                    <li class="page-item" th:if="${pagination.showNext}">
+                        <a class="page-link" th:href="@{/(page=${pagination.page + 1},search=${search},tag=${tag},sort=${sort})}">&rsaquo;</a>
+                    </li>
+                    <li class="page-item" th:if="${pagination.showEndPage}">
+                        <a class="page-link" th:href="@{/(page=${pagination.totalPage},search=${search},tag=${tag},sort=${sort})}">&raquo;</a>
                     </li>
                 </ul>
             </nav>
         </div>
-        <div class="col-lg-3 col-md-12 col-sm-12 col-xs-12">
-            <!--微信-->
-            <div th:insert="wechat :: wechat"></div>
-            <!--热门标签-->
-            <hr class="col-lg-12 col-md-12 col-sm-12 col-xs-12">
-            <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12">
-                <h4>热门标签</h4>
-                <a th:each="tag : ${tags}" th:href="@{/(page=1,search=${search},tag=${tag},sort=${sort})}"
-                   th:text="${tag}" class="codebbs-tag"></a>
+
+        <!-- Sidebar -->
+        <aside class="col-lg-3">
+            <div th:replace="~{wechat :: wechat}"></div>
+
+            <div class="cb-card p-3">
+                <div class="fw-semibold small mb-2 d-flex align-items-center gap-1">
+                    <i class="bi bi-hash"></i>
+                    <span>热门标签</span>
+                </div>
+                <div>
+                    <a class="cb-tag"
+                       th:each="t : ${tags}"
+                       th:classappend="${tag == t} ? 'active'"
+                       th:href="@{/(page=1,search=${search},tag=${t},sort=${sort})}"
+                       th:text="'#' + ${t}">#Tag</a>
+                </div>
             </div>
-        </div>
+        </aside>
     </div>
-</div>
-<div th:insert="footer :: foot"></div>
+</main>
+
+<div th:replace="~{footer :: foot}"></div>
 </body>
 </html>
