@@ -20,4 +20,6 @@ jobs:
           cache: maven
 
       - name: Build and Test
-        run: ./mvnw -B clean test
+        run: |
+          chmod +x mvnw
+          ./mvnw -B clean test
