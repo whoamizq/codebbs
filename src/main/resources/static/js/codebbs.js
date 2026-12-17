@@ -60,29 +60,32 @@
     }
 
     /**
-     * Lightweight, zero-dependency syntax highlighter for common languages.
+     * Lightweight, zero-dependency single-pass syntax highlighter for common languages.
      */
     function highlightCodeText(raw) {
-        const placeholders = [];
-        const stash = (cls, text) => {
-            const idx = placeholders.length;
-            placeholders.push(`<span class="${cls}">${escapeHtml(text)}</span>`);
-            return `\u0000${idx}\u0000`;
-        };
-
-        let out = raw;
-        // Comments & strings first
-        out = out.replace(/(\/\*[\s\S]*?\*\/|\/\/[^\n]*|#[^\n]*)/g, (m) => stash('tok-cmt', m));
-        out = out.replace(/("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`)/g, (m) => stash('tok-str', m));
-        out = escapeHtml(out);
-        // Keywords
-        out = out.replace(/\b(public|private|protected|class|interface|enum|extends|implements|return|if|else|for|while|switch|case|break|continue|try|catch|finally|throw|new|import|package|from|def|async|await|const|let|var|function|export|default|select|insert|update|delete|where|order|by|group|limit|create|table|true|false|null|None|void|static|final)\b/gi,
-            '<span class="tok-kw">$1</span>');
-        // Numbers
-        out = out.replace(/\b(\d+(?:\.\d+)?)\b/g, '<span class="tok-num">$1</span>');
-        // Restore stashed tokens
-        out = out.replace(/\u0000(\d+)\u0000/g, (_, idx) => placeholders[Number(idx)]);
-        return out;
+        const tokenRegex = /(\/\*[\s\S]*?\*\/|\/\/[^\n]*|#[^\n]*)|("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`)|\b(public|private|protected|class|interface|enum|extends|implements|return|if|else|for|while|switch|case|break|continue|try|catch|finally|throw|new|import|package|from|def|async|await|const|let|var|function|export|default|select|insert|update|delete|where|order|by|group|limit|create|table|true|false|null|None|void|static|final)\b|\b(\d+(?:\.\d+)?)\b/g;
+        let result = '';
+        let lastIndex = 0;
+        let match;
+        while ((match = tokenRegex.exec(raw)) !== null) {
+            if (match.index > lastIndex) {
+                result += escapeHtml(raw.slice(lastIndex, match.index));
+            }
+            if (match[1]) {
+                result += `<span class="tok-cmt">${escapeHtml(match[1])}</span>`;
+            } else if (match[2]) {
+                result += `<span class="tok-str">${escapeHtml(match[2])}</span>`;
+            } else if (match[3]) {
+                result += `<span class="tok-kw">${escapeHtml(match[3])}</span>`;
+            } else if (match[4]) {
+                result += `<span class="tok-num">${escapeHtml(match[4])}</span>`;
+            }
+            lastIndex = tokenRegex.lastIndex;
+        }
+        if (lastIndex < raw.length) {
+            result += escapeHtml(raw.slice(lastIndex));
+        }
+        return result;
     }
 
     function enhanceCodeBlocks(container) {

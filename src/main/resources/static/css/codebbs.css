@@ -898,7 +898,8 @@ a {
     border-radius: 0 0 9px 9px !important;
     font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
     font-size: 0.9rem;
-    min-height: 360px;
+    min-height: 360px !important;
+    height: 360px;
 }
 
 .cb-editor-preview {

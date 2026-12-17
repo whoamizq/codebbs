@@ -1,7 +1,36 @@
-# CodeBBS 码谈
+<div align="center">
+  <img src="src/main/resources/static/images/logo.png" alt="CodeBBS Logo" width="96" height="96" />
 
-> 一个轻量、高质感、单 JAR 部署的开源 **AI 实践、技术分享与问题解决社区**。  
-> 基于 **Java 17 + Spring Boot 3.4 + MyBatis + Flyway + Redis + Thymeleaf + Bootstrap 5** 构建。
+  <h1>CodeBBS 码谈</h1>
+
+  <p>
+    <strong>一个轻量、高质感、单 JAR 部署的开源 AI 实践、技术分享与问题解决社区</strong>
+  </p>
+
+  <p>
+    <img src="https://img.shields.io/badge/Java-17%20LTS-0f172a?style=flat-square&logo=openjdk&logoColor=white" alt="Java 17" />
+    <img src="https://img.shields.io/badge/Spring%20Boot-3.4.5-4f46e5?style=flat-square&logo=springboot&logoColor=white" alt="Spring Boot 3.4" />
+    <img src="https://img.shields.io/badge/MySQL-8.0%20LONGBLOB-0284c7?style=flat-square&logo=mysql&logoColor=white" alt="MySQL 8" />
+    <img src="https://img.shields.io/badge/Redis-7.x-dc2626?style=flat-square&logo=redis&logoColor=white" alt="Redis" />
+    <img src="https://img.shields.io/badge/License-MIT-10b981?style=flat-square" alt="MIT License" />
+  </p>
+</div>
+
+---
+
+## 界面展示
+
+### 首页 · 浅色 / 深色模式（默认跟随系统自动适配，支持顶栏一键切换）
+
+| 浅色模式（Light Mode） | 深色模式（Dark Mode） |
+| :---: | :---: |
+| ![首页浅色模式](doc/screenshots/home-light.png) | ![首页深色模式](doc/screenshots/home-dark.png) |
+
+### 文章详情（语法高亮 + 一键复制 + 自动目录 TOC）与 Markdown 创作编辑器
+
+| 文章详情与自动目录（深色模式） | Markdown 编辑器与分类标签 |
+| :---: | :---: |
+| ![文章详情页](doc/screenshots/detail-dark.png) | ![发布编辑器页](doc/screenshots/publish-light.png) |
 
 ---
 
