@@ -8,116 +8,184 @@
 <div th:replace="~{navigation :: nav}"></div>
 
 <main class="container my-4">
-    <!-- Compact Arena-style Page Header -->
-    <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4 pb-3 border-bottom">
-        <div>
-            <h4 class="fw-bold mb-1" style="letter-spacing: -0.02em;" th:text="${siteConfig.name}">CodeBBS</h4>
-            <p class="cb-text-secondary small mb-0" th:text="${siteConfig.subtitle}">AI 实践、技术分享与问题解决社区</p>
-        </div>
-        <div class="d-flex align-items-center gap-2">
-            <div class="cb-pills">
-                <a class="cb-pill" th:classappend="${sort == null || sort == '' || sort == 'new'} ? 'active'"
-                   th:href="@{/(sort='new',search=${search},tag=${tag})}">最新</a>
-                <a class="cb-pill" th:classappend="${sort == 'hot7'} ? 'active'"
-                   th:href="@{/(sort='hot7',search=${search},tag=${tag})}">7天最热</a>
-                <a class="cb-pill" th:classappend="${sort == 'hot30'} ? 'active'"
-                   th:href="@{/(sort='hot30',search=${search},tag=${tag})}">30天最热</a>
-                <a class="cb-pill" th:classappend="${sort == 'hot'} ? 'active'"
-                   th:href="@{/(sort='hot',search=${search},tag=${tag})}">总榜</a>
-                <a class="cb-pill" th:classappend="${sort == 'no'} ? 'active'"
-                   th:href="@{/(sort='no',search=${search},tag=${tag})}">待解答</a>
+    <!-- Atmospheric Hero Banner -->
+    <section class="cb-hero mb-4">
+        <div class="row align-items-center g-3">
+            <div class="col-lg-7">
+                <div class="cb-hero-badge mb-2">
+                    <i class="bi bi-stars"></i>
+                    <span>OPEN-SOURCE AI &amp; TECH COMMUNITY</span>
+                </div>
+                <h2 class="fw-bold mb-2" style="letter-spacing: -0.025em;" th:text="${siteConfig.name}">CodeBBS 码谈</h2>
+                <p class="cb-text-secondary mb-3" th:text="${siteConfig.subtitle}">AI 实践、技术分享与问题解决社区</p>
+                <div class="d-flex flex-wrap gap-2">
+                    <a th:href="${session.user != null ? '/publish' : '/login'}" class="cb-btn-brand">
+                        <i class="bi bi-pencil-square"></i><span>发布分享 / 提问</span>
+                    </a>
+                    <a th:href="@{/(category='ai')}" class="cb-btn-ghost">
+                        <i class="bi bi-cpu"></i><span>探索 AI 实践</span>
+                    </a>
+                    <a th:href="@{/(sort='featured')}" class="cb-btn-ghost">
+                        <i class="bi bi-award"></i><span>精选精华</span>
+                    </a>
+                </div>
             </div>
+            <div class="col-lg-5">
+                <div class="cb-stat-grid">
+                    <div class="cb-stat-card">
+                        <div class="cb-stat-value" th:text="${stats.totalQuestions}">0</div>
+                        <div class="cb-stat-label">累计内容</div>
+                    </div>
+                    <div class="cb-stat-card">
+                        <div class="cb-stat-value" th:text="${stats.todayQuestions}">0</div>
+                        <div class="cb-stat-label">今日新增</div>
+                    </div>
+                    <div class="cb-stat-card">
+                        <div class="cb-stat-value" th:text="${stats.totalComments}">0</div>
+                        <div class="cb-stat-label">讨论回复</div>
+                    </div>
+                    <div class="cb-stat-card">
+                        <div class="cb-stat-value" th:text="${stats.totalUsers}">0</div>
+                        <div class="cb-stat-label">社区成员</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Category Chips + Sort Pills -->
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
+        <div class="cb-cat-strip">
+            <a class="cb-cat-chip" th:classappend="${category == null || category == ''} ? 'active'"
+               th:href="@{/(sort=${sort},search=${search},tag=${tag})}">
+                <i class="bi bi-grid"></i><span>全部</span>
+            </a>
+            <a class="cb-cat-chip"
+               th:each="cat : ${allCategories}"
+               th:classappend="${category == cat.code} ? 'active'"
+               th:href="@{/(category=${cat.code},sort=${sort},search=${search},tag=${tag})}">
+                <i class="bi" th:classappend="${cat.icon}"></i>
+                <span th:text="${cat.label}">分类</span>
+            </a>
+        </div>
+
+        <div class="cb-pills">
+            <a class="cb-pill" th:classappend="${sort == null || sort == '' || sort == 'new'} ? 'active'"
+               th:href="@{/(sort='new',category=${category},search=${search},tag=${tag})}">最新</a>
+            <a class="cb-pill" th:classappend="${sort == 'featured'} ? 'active'"
+               th:href="@{/(sort='featured',category=${category},search=${search},tag=${tag})}">精华</a>
+            <a class="cb-pill" th:classappend="${sort == 'hot7'} ? 'active'"
+               th:href="@{/(sort='hot7',category=${category},search=${search},tag=${tag})}">7天热榜</a>
+            <a class="cb-pill" th:classappend="${sort == 'hot'} ? 'active'"
+               th:href="@{/(sort='hot',category=${category},search=${search},tag=${tag})}">总榜</a>
+            <a class="cb-pill" th:classappend="${sort == 'no'} ? 'active'"
+               th:href="@{/(sort='no',category=${category},search=${search},tag=${tag})}">待解答</a>
         </div>
     </div>
 
     <div class="row g-4">
-        <!-- Main Leaderboard-style Feed -->
+        <!-- Main Feed -->
         <div class="col-lg-9">
-            <!-- Active Filter Banner -->
+            <!-- Active Filter Notice -->
             <div class="cb-card-subtle py-2 px-3 small d-flex justify-content-between align-items-center mb-3"
                  th:if="${(search != null && !#strings.isEmpty(search)) || (tag != null && !#strings.isEmpty(tag))}">
                 <div class="d-flex align-items-center flex-wrap gap-2">
-                    <span class="cb-muted">筛选条件</span>
+                    <span class="cb-muted">当前筛选</span>
                     <span class="cb-tag active" th:if="${tag != null && !#strings.isEmpty(tag)}" th:text="'#' + ${tag}"></span>
                     <span class="cb-tag" th:if="${search != null && !#strings.isEmpty(search)}" th:text="'关键词: ' + ${search}"></span>
                 </div>
-                <a th:href="@{/}" class="small text-decoration-none cb-muted">清除</a>
+                <a th:href="@{/(category=${category},sort=${sort})}" class="small text-decoration-none cb-muted">清除筛选</a>
             </div>
 
-            <div class="cb-card">
-                <!-- Desktop Table Header -->
-                <div class="cb-table-head">
-                    <div>话题 / 分享</div>
-                    <div class="text-end">回复</div>
-                    <div class="text-end">浏览</div>
-                    <div class="text-end">发布时间</div>
-                </div>
+            <!-- Empty State -->
+            <div class="cb-card text-center py-5 px-3 cb-muted" th:if="${#lists.isEmpty(pagination.data)}">
+                <i class="bi bi-sparkles fs-1 d-block mb-2"></i>
+                <p class="mb-3">还没有相关内容，来发布第一篇 AI 实践、Prompt 经验或技术排错吧！</p>
+                <a th:href="${session.user != null ? '/publish' : '/login'}" class="cb-btn-brand">
+                    <i class="bi bi-plus-lg"></i><span>发布第一篇</span>
+                </a>
+            </div>
 
-                <!-- Empty State -->
-                <div class="text-center py-5 px-3 cb-muted" th:if="${#lists.isEmpty(pagination.data)}">
-                    <i class="bi bi-terminal fs-2 d-block mb-2"></i>
-                    <p class="small mb-3">暂无内容，来发布第一篇 AI 实践、Prompt 经验或技术排错吧。</p>
-                    <a th:href="${session.user != null ? '/publish' : '/login'}" class="cb-btn-primary">
-                        <i class="bi bi-plus-lg"></i><span>发布第一篇</span>
-                    </a>
-                </div>
+            <!-- Rich Feed Cards -->
+            <div class="d-flex flex-column gap-3" th:if="${!#lists.isEmpty(pagination.data)}">
+                <article class="cb-feed-card" th:each="question : ${pagination.data}">
+                    <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+                        <span class="cb-badge-pin" th:if="${question.pinnedPost}">
+                            <i class="bi bi-pin-angle-fill"></i>置顶
+                        </span>
+                        <span class="cb-badge-featured" th:if="${question.featuredPost}">
+                            <i class="bi bi-stars"></i>精华
+                        </span>
+                        <a class="cb-cat-badge"
+                           th:classappend="${question.categoryEnum.cssClass}"
+                           th:href="@{/(category=${question.categoryEnum.code})}">
+                            <i class="bi" th:classappend="${question.categoryEnum.icon}"></i>
+                            <span th:text="${question.categoryEnum.label}">AI 实践</span>
+                        </a>
+                        <span class="cb-muted small cb-mono ms-auto"
+                              th:text="${#dates.format(question.gmtCreate,'yyyy-MM-dd HH:mm')}"></span>
+                    </div>
 
-                <!-- Structured Rows -->
-                <div class="cb-post-row" th:each="question : ${pagination.data}">
-                    <div class="d-flex gap-3 align-items-start min-w-0">
-                        <img class="cb-avatar mt-1"
-                             th:src="${question.user != null && question.user.avatarUrl != null ? question.user.avatarUrl : '/images/default-avatar.png'}"
-                             alt="avatar"/>
-                        <div class="min-w-0 flex-grow-1">
-                            <div class="mb-1">
-                                <a class="cb-post-title" th:href="@{'/question/' + ${question.id}}"
-                                   th:text="${question.title}">标题</a>
-                            </div>
-                            <div class="d-flex flex-wrap align-items-center gap-1">
-                                <span class="small cb-muted me-2"
-                                      th:text="${question.user != null ? question.user.name : '匿名用户'}">作者</span>
-                                <a class="cb-tag"
-                                   th:if="${question.tag != null && !#strings.isEmpty(question.tag)}"
-                                   th:each="t : ${#strings.arraySplit(question.tag, ',')}"
-                                   th:href="@{/(page=1,tag=${#strings.trim(t)},sort=${sort})}"
-                                   th:text="'#' + ${#strings.trim(t)}">#Tag</a>
-                            </div>
+                    <h5 class="mb-2">
+                        <a class="cb-post-title" th:href="@{'/question/' + ${question.id}}"
+                           th:text="${question.title}">标题</a>
+                    </h5>
+
+                    <p class="cb-excerpt mb-3" th:if="${!#strings.isEmpty(question.excerpt)}"
+                       th:text="${question.excerpt}">摘要内容</p>
+
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 pt-2 border-top">
+                        <div class="d-flex flex-wrap align-items-center gap-2">
+                            <img class="cb-avatar-sm"
+                                 th:src="${question.user != null && question.user.avatarUrl != null ? question.user.avatarUrl : '/images/default-avatar.png'}"
+                                 alt="avatar"/>
+                            <span class="small fw-medium" th:text="${question.user != null ? question.user.name : '匿名用户'}">作者</span>
+                            <span class="cb-badge-admin" th:if="${question.user != null && question.user.admin}">ADMIN</span>
+                            <span class="cb-muted">·</span>
+                            <a class="cb-tag"
+                               th:if="${question.tag != null && !#strings.isEmpty(question.tag)}"
+                               th:each="t : ${#strings.arraySplit(question.tag, ',')}"
+                               th:href="@{/(page=1,tag=${#strings.trim(t)},category=${category},sort=${sort})}"
+                               th:text="'#' + ${#strings.trim(t)}">#Tag</a>
+                        </div>
+
+                        <div class="d-flex align-items-center gap-3">
+                            <span class="cb-metric-pill" title="点赞">
+                                <i class="bi bi-hand-thumbs-up"></i>
+                                <span th:text="${question.likeCount != null ? question.likeCount : 0}">0</span>
+                            </span>
+                            <span class="cb-metric-pill" title="回复">
+                                <i class="bi bi-chat-left-text"></i>
+                                <span th:text="${question.commentCount != null ? question.commentCount : 0}">0</span>
+                            </span>
+                            <span class="cb-metric-pill" title="浏览">
+                                <i class="bi bi-eye"></i>
+                                <span th:text="${question.viewCount != null ? question.viewCount : 0}">0</span>
+                            </span>
                         </div>
                     </div>
-
-                    <!-- Desktop Metrics -->
-                    <div class="cb-metric cb-metric-strong d-none d-md-block" th:text="${question.commentCount}">0</div>
-                    <div class="cb-metric d-none d-md-block" th:text="${question.viewCount}">0</div>
-                    <div class="cb-metric d-none d-md-block" th:text="${#dates.format(question.gmtCreate,'yyyy-MM-dd HH:mm')}"></div>
-
-                    <!-- Mobile Compact Metrics -->
-                    <div class="d-flex d-md-none gap-3 small cb-muted cb-mono ps-5">
-                        <span><i class="bi bi-chat me-1"></i><span th:text="${question.commentCount}">0</span></span>
-                        <span><i class="bi bi-eye me-1"></i><span th:text="${question.viewCount}">0</span></span>
-                        <span th:text="${#dates.format(question.gmtCreate,'MM-dd HH:mm')}"></span>
-                    </div>
-                </div>
+                </article>
             </div>
 
             <!-- Pagination -->
             <nav aria-label="Page navigation" class="mt-4" th:if="${pagination.totalPage > 1}">
                 <ul class="pagination pagination-sm justify-content-center mb-0">
                     <li class="page-item" th:if="${pagination.showFirstPage}">
-                        <a class="page-link" th:href="@{/(page=1,search=${search},tag=${tag},sort=${sort})}">&laquo;</a>
+                        <a class="page-link" th:href="@{/(page=1,category=${category},search=${search},tag=${tag},sort=${sort})}">&laquo;</a>
                     </li>
                     <li class="page-item" th:if="${pagination.showPrevious}">
-                        <a class="page-link" th:href="@{/(page=${pagination.page - 1},search=${search},tag=${tag},sort=${sort})}">&lsaquo;</a>
+                        <a class="page-link" th:href="@{/(page=${pagination.page - 1},category=${category},search=${search},tag=${tag},sort=${sort})}">&lsaquo;</a>
                     </li>
                     <li class="page-item" th:each="p : ${pagination.pages}"
                         th:classappend="${pagination.page == p} ? 'active'">
-                        <a class="page-link" th:href="@{/(page=${p},search=${search},tag=${tag},sort=${sort})}"
+                        <a class="page-link" th:href="@{/(page=${p},category=${category},search=${search},tag=${tag},sort=${sort})}"
                            th:text="${p}">1</a>
                     </li>
                     <li class="page-item" th:if="${pagination.showNext}">
-                        <a class="page-link" th:href="@{/(page=${pagination.page + 1},search=${search},tag=${tag},sort=${sort})}">&rsaquo;</a>
+                        <a class="page-link" th:href="@{/(page=${pagination.page + 1},category=${category},search=${search},tag=${tag},sort=${sort})}">&rsaquo;</a>
                     </li>
                     <li class="page-item" th:if="${pagination.showEndPage}">
-                        <a class="page-link" th:href="@{/(page=${pagination.totalPage},search=${search},tag=${tag},sort=${sort})}">&raquo;</a>
+                        <a class="page-link" th:href="@{/(page=${pagination.totalPage},category=${category},search=${search},tag=${tag},sort=${sort})}">&raquo;</a>
                     </li>
                 </ul>
             </nav>
@@ -125,8 +193,28 @@
 
         <!-- Sidebar -->
         <aside class="col-lg-3">
+            <!-- Hot Top 5 -->
+            <div class="cb-card p-3 mb-3" th:if="${!#lists.isEmpty(hotQuestions)}">
+                <div class="fw-semibold small mb-3 d-flex align-items-center gap-1">
+                    <i class="bi bi-fire text-danger"></i>
+                    <span>热门精选 Top 5</span>
+                </div>
+                <div class="d-flex flex-column gap-2">
+                    <a class="d-flex align-items-start gap-2 text-decoration-none py-1"
+                       th:each="hq, stat : ${hotQuestions}"
+                       th:href="@{'/question/' + ${hq.id}}">
+                        <span class="cb-rank-num"
+                              th:classappend="${stat.index == 0 ? 'cb-rank-1' : (stat.index == 1 ? 'cb-rank-2' : (stat.index == 2 ? 'cb-rank-3' : ''))}"
+                              th:text="${'0' + (stat.index + 1)}">01</span>
+                        <span class="small cb-text-secondary" style="line-height: 1.4;" th:text="${hq.title}">标题</span>
+                    </a>
+                </div>
+            </div>
+
+            <!-- WeChat QR Card -->
             <div th:replace="~{wechat :: wechat}"></div>
 
+            <!-- Hot Tags -->
             <div class="cb-card p-3">
                 <div class="fw-semibold small mb-2 d-flex align-items-center gap-1">
                     <i class="bi bi-hash"></i>
@@ -136,7 +224,7 @@
                     <a class="cb-tag"
                        th:each="t : ${tags}"
                        th:classappend="${tag == t} ? 'active'"
-                       th:href="@{/(page=1,search=${search},tag=${t},sort=${sort})}"
+                       th:href="@{/(page=1,category=${category},search=${search},tag=${t},sort=${sort})}"
                        th:text="'#' + ${t}">#Tag</a>
                 </div>
             </div>

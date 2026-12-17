@@ -1,9 +1,9 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org">
 <body>
-<div th:fragment="wechat" th:if="${wechatConfig != null && wechatConfig.enabled}" class="cb-card p-3 mb-3 text-center">
-    <div class="fw-semibold small mb-2 d-flex align-items-center justify-content-center gap-1">
-        <i class="bi bi-qr-code"></i>
+<div th:fragment="wechat" th:if="${wechatConfig != null && wechatConfig.enabled}" class="cb-card cb-wechat-card p-3 mb-3 text-center">
+    <div class="fw-semibold small mb-2 d-flex align-items-center justify-content-center gap-1 pt-1">
+        <i class="bi bi-qr-code-scan text-success"></i>
         <span th:text="${wechatConfig.title}">联系作者</span>
     </div>
     <div class="cb-qr-frame my-2">

@@ -1,8 +1,7 @@
 package com.whoamizq.codebbs.interceptor;
 
-import com.whoamizq.codebbs.mapper.UserMapper;
+import com.whoamizq.codebbs.mapper.UserExtMapper;
 import com.whoamizq.codebbs.model.User;
-import com.whoamizq.codebbs.model.UserExample;
 import com.whoamizq.codebbs.service.NotificationService;
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
@@ -12,16 +11,14 @@ import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Component;
 import org.springframework.web.servlet.HandlerInterceptor;
 
-import java.util.List;
-
 @Component
 public class SessionInterceptor implements HandlerInterceptor {
 
-    private final UserMapper userMapper;
+    private final UserExtMapper userExtMapper;
     private final NotificationService notificationService;
 
-    public SessionInterceptor(UserMapper userMapper, NotificationService notificationService) {
-        this.userMapper = userMapper;
+    public SessionInterceptor(UserExtMapper userExtMapper, NotificationService notificationService) {
+        this.userExtMapper = userExtMapper;
         this.notificationService = notificationService;
     }
 
@@ -35,11 +32,9 @@ public class SessionInterceptor implements HandlerInterceptor {
             if (cookies != null) {
                 for (Cookie cookie : cookies) {
                     if ("token".equals(cookie.getName()) && StringUtils.isNotBlank(cookie.getValue())) {
-                        UserExample userExample = new UserExample();
-                        userExample.createCriteria().andTokenEqualTo(cookie.getValue());
-                        List<User> users = userMapper.selectByExample(userExample);
-                        if (!users.isEmpty()) {
-                            currentUser = users.get(0);
+                        User found = userExtMapper.selectByToken(cookie.getValue());
+                        if (found != null) {
+                            currentUser = found;
                             session = request.getSession(true);
                             session.setAttribute("user", currentUser);
                         }

@@ -28,6 +28,11 @@
                                th:value="${nickname}" placeholder="展示在帖子与评论中的名称"/>
                     </div>
                     <div class="mb-3">
+                        <label for="email" class="form-label small fw-semibold">绑定邮箱（选填，建议填写以便找回密码）</label>
+                        <input type="email" class="form-control" id="email" name="email"
+                               th:value="${email}" placeholder="you@example.com"/>
+                    </div>
+                    <div class="mb-3">
                         <label for="password" class="form-label small fw-semibold">密码（至少 6 位）</label>
                         <input type="password" class="form-control" id="password" name="password"
                                required minlength="6" placeholder="请输入密码"/>
@@ -37,7 +42,7 @@
                         <input type="password" class="form-control" id="confirmPassword" name="confirmPassword"
                                required minlength="6" placeholder="请再次输入密码"/>
                     </div>
-                    <button type="submit" class="cb-btn-primary w-100 py-2 mb-3">注册并登录</button>
+                    <button type="submit" class="cb-btn-brand w-100 py-2 mb-3">注册并登录</button>
                 </form>
 
                 <div class="text-center small cb-muted">

@@ -1,11 +1,14 @@
 package com.whoamizq.codebbs.advice;
 
 import com.whoamizq.codebbs.config.AppProperties;
+import com.whoamizq.codebbs.enums.CategoryEnum;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ModelAttribute;
 
+import java.util.List;
+
 /**
- * Exposes safe, non-secret site configuration (site title, footer, WeChat QR card, GitHub OAuth toggle) to all Thymeleaf views.
+ * Exposes safe site configuration and category definitions to all Thymeleaf views.
  */
 @ControllerAdvice
 public class GlobalViewAdvice {
@@ -29,5 +32,10 @@ public class GlobalViewAdvice {
     @ModelAttribute("githubLoginEnabled")
     public boolean githubLoginEnabled() {
         return appProperties.getGithub().isEnabled();
+    }
+
+    @ModelAttribute("allCategories")
+    public List<CategoryEnum> allCategories() {
+        return CategoryEnum.all();
     }
 }

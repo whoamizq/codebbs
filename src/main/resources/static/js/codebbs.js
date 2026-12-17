@@ -5,9 +5,7 @@
     const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
 
     function resolveTheme(mode) {
-        if (mode === 'light' || mode === 'dark') {
-            return mode;
-        }
+        if (mode === 'light' || mode === 'dark') return mode;
         return mediaQuery.matches ? 'dark' : 'light';
     }
 
@@ -24,7 +22,6 @@
                 ? 'bi bi-circle-half'
                 : (resolved === 'dark' ? 'bi bi-moon-stars-fill' : 'bi bi-sun-fill');
         }
-
         document.querySelectorAll('[data-theme-option]').forEach((item) => {
             item.classList.toggle('active', item.getAttribute('data-theme-option') === safeMode);
         });
@@ -36,22 +33,16 @@
     };
 
     mediaQuery.addEventListener('change', () => {
-        const current = localStorage.getItem(THEME_STORAGE_KEY) || 'auto';
-        if (current === 'auto') {
+        if ((localStorage.getItem(THEME_STORAGE_KEY) || 'auto') === 'auto') {
             applyTheme('auto');
         }
     });
 
-    /**
-     * Press "/" anywhere outside inputs to focus search bar (Arena/GitHub style).
-     */
     function initKeyboardShortcuts() {
         document.addEventListener('keydown', (event) => {
             if (event.key === '/' && !event.ctrlKey && !event.metaKey && !event.altKey) {
                 const tag = document.activeElement?.tagName;
-                if (tag === 'INPUT' || tag === 'TEXTAREA' || document.activeElement?.isContentEditable) {
-                    return;
-                }
+                if (tag === 'INPUT' || tag === 'TEXTAREA' || document.activeElement?.isContentEditable) return;
                 const searchInput = document.getElementById('cb-global-search');
                 if (searchInput) {
                     event.preventDefault();
@@ -61,18 +52,112 @@
         });
     }
 
+    function escapeHtml(str) {
+        return str
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;');
+    }
+
     /**
-     * Render Markdown safely with marked + DOMPurify.
+     * Lightweight, zero-dependency syntax highlighter for common languages.
      */
+    function highlightCodeText(raw) {
+        const placeholders = [];
+        const stash = (cls, text) => {
+            const idx = placeholders.length;
+            placeholders.push(`<span class="${cls}">${escapeHtml(text)}</span>`);
+            return `\u0000${idx}\u0000`;
+        };
+
+        let out = raw;
+        // Comments & strings first
+        out = out.replace(/(\/\*[\s\S]*?\*\/|\/\/[^\n]*|#[^\n]*)/g, (m) => stash('tok-cmt', m));
+        out = out.replace(/("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`)/g, (m) => stash('tok-str', m));
+        out = escapeHtml(out);
+        // Keywords
+        out = out.replace(/\b(public|private|protected|class|interface|enum|extends|implements|return|if|else|for|while|switch|case|break|continue|try|catch|finally|throw|new|import|package|from|def|async|await|const|let|var|function|export|default|select|insert|update|delete|where|order|by|group|limit|create|table|true|false|null|None|void|static|final)\b/gi,
+            '<span class="tok-kw">$1</span>');
+        // Numbers
+        out = out.replace(/\b(\d+(?:\.\d+)?)\b/g, '<span class="tok-num">$1</span>');
+        // Restore stashed tokens
+        out = out.replace(/\u0000(\d+)\u0000/g, (_, idx) => placeholders[Number(idx)]);
+        return out;
+    }
+
+    function enhanceCodeBlocks(container) {
+        container.querySelectorAll('pre > code').forEach((codeEl) => {
+            const pre = codeEl.parentElement;
+            if (!pre || pre.parentElement?.classList.contains('cb-code-wrap')) return;
+
+            const rawText = codeEl.textContent || '';
+            const langMatch = (codeEl.className || '').match(/language-([a-zA-Z0-9_+-]+)/);
+            const lang = langMatch ? langMatch[1] : 'code';
+
+            codeEl.innerHTML = highlightCodeText(rawText);
+
+            const wrap = document.createElement('div');
+            wrap.className = 'cb-code-wrap';
+
+            const header = document.createElement('div');
+            header.className = 'cb-code-header';
+
+            const label = document.createElement('span');
+            label.textContent = lang;
+
+            const copyBtn = document.createElement('button');
+            copyBtn.type = 'button';
+            copyBtn.className = 'cb-copy-btn';
+            copyBtn.textContent = '复制';
+            copyBtn.addEventListener('click', async () => {
+                try {
+                    await navigator.clipboard.writeText(rawText);
+                    copyBtn.textContent = '已复制 ✓';
+                    setTimeout(() => { copyBtn.textContent = '复制'; }, 1600);
+                } catch {
+                    copyBtn.textContent = '复制失败';
+                }
+            });
+
+            header.appendChild(label);
+            header.appendChild(copyBtn);
+            pre.parentNode.insertBefore(wrap, pre);
+            wrap.appendChild(header);
+            wrap.appendChild(pre);
+        });
+    }
+
+    function buildArticleToc(container) {
+        const tocBox = document.getElementById('article-toc-card');
+        const tocList = document.getElementById('article-toc-list');
+        if (!tocBox || !tocList) return;
+
+        const headings = container.querySelectorAll('h1, h2, h3');
+        if (headings.length < 2) {
+            tocBox.classList.add('d-none');
+            return;
+        }
+
+        tocList.innerHTML = '';
+        headings.forEach((h, index) => {
+            const id = `section-${index + 1}`;
+            h.id = id;
+            const link = document.createElement('a');
+            link.href = `#${id}`;
+            link.className = 'cb-toc-link' + (h.tagName === 'H3' ? ' cb-toc-h3' : '');
+            link.textContent = h.textContent || '';
+            tocList.appendChild(link);
+        });
+        tocBox.classList.remove('d-none');
+    }
+
     function renderMarkdown(rawText) {
         const text = rawText || '';
         if (window.marked && window.DOMPurify) {
             const html = window.marked.parse(text, { breaks: true, gfm: true });
             return window.DOMPurify.sanitize(html);
         }
-        const div = document.createElement('div');
-        div.textContent = text;
-        return div.innerHTML.replace(/\n/g, '<br>');
+        return escapeHtml(text).replace(/\n/g, '<br>');
     }
 
     function formatDate(timestamp) {
@@ -87,6 +172,8 @@
         const targetEl = document.getElementById('question-markdown-view');
         if (sourceEl && targetEl) {
             targetEl.innerHTML = renderMarkdown(sourceEl.value);
+            enhanceCodeBlocks(targetEl);
+            buildArticleToc(targetEl);
         }
     }
 
@@ -99,23 +186,14 @@
         try {
             const resp = await fetch('/comment', {
                 method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Accept': 'application/json'
-                },
-                body: JSON.stringify({
-                    parentId: Number(targetId),
-                    content: trimmed,
-                    type: type
-                })
+                headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+                body: JSON.stringify({ parentId: Number(targetId), content: trimmed, type })
             });
             const data = await resp.json();
             if (data.code === 200) {
                 window.location.reload();
             } else if (data.code === 2003) {
-                if (confirm('当前操作需要登录，是否前往登录页面？')) {
-                    window.location.href = '/login';
-                }
+                if (confirm('当前操作需要登录，是否前往登录页面？')) window.location.href = '/login';
             } else {
                 alert(data.message || '提交失败');
             }
@@ -126,41 +204,86 @@
     }
 
     window.postComment = function () {
-        const questionId = document.getElementById('question_id')?.value;
-        const content = document.getElementById('comment_content')?.value;
-        comment2target(questionId, 1, content);
+        comment2target(document.getElementById('question_id')?.value, 1, document.getElementById('comment_content')?.value);
     };
 
     window.postSubComment = function (btn) {
-        const commentId = btn.getAttribute('data-id');
-        const input = document.getElementById(`input-${commentId}`);
-        comment2target(commentId, 2, input ? input.value : '');
+        const id = btn.getAttribute('data-id');
+        comment2target(id, 2, document.getElementById(`input-${id}`)?.value);
+    };
+
+    window.toggleQuestionLike = async function (btn) {
+        const id = btn.getAttribute('data-id');
+        if (!id) return;
+        try {
+            const resp = await fetch(`/api/questions/${id}/like`, { method: 'POST', headers: { 'Accept': 'application/json' } });
+            const data = await resp.json();
+            if (data.code === 200 && data.data) {
+                btn.classList.toggle('liked', Boolean(data.data.liked));
+                const countEl = btn.querySelector('.question-like-count');
+                if (countEl) countEl.textContent = data.data.count;
+            } else if (data.code === 2003) {
+                if (confirm('点赞需要登录，是否前往登录页面？')) window.location.href = '/login';
+            } else {
+                alert(data.message || '操作失败');
+            }
+        } catch {
+            alert('网络请求失败');
+        }
+    };
+
+    window.toggleQuestionBookmark = async function (btn) {
+        const id = btn.getAttribute('data-id');
+        if (!id) return;
+        try {
+            const resp = await fetch(`/api/questions/${id}/bookmark`, { method: 'POST', headers: { 'Accept': 'application/json' } });
+            const data = await resp.json();
+            if (data.code === 200 && data.data) {
+                const active = Boolean(data.data.bookmarked);
+                btn.classList.toggle('bookmarked', active);
+                const labelEl = btn.querySelector('.bookmark-label');
+                if (labelEl) labelEl.textContent = active ? '已收藏' : '收藏';
+            } else if (data.code === 2003) {
+                if (confirm('收藏需要登录，是否前往登录页面？')) window.location.href = '/login';
+            } else {
+                alert(data.message || '操作失败');
+            }
+        } catch {
+            alert('网络请求失败');
+        }
+    };
+
+    window.deleteQuestion = async function (id) {
+        if (!confirm('确认删除这篇内容吗？删除后无法恢复。')) return;
+        try {
+            const resp = await fetch(`/api/questions/${id}/delete`, { method: 'POST', headers: { 'Accept': 'application/json' } });
+            const data = await resp.json();
+            if (data.code === 200) {
+                window.location.href = '/';
+            } else {
+                alert(data.message || '删除失败');
+            }
+        } catch {
+            alert('网络请求失败');
+        }
     };
 
     window.toggleLike = async function (btn) {
         const commentId = btn.getAttribute('data-id');
         if (!commentId) return;
         try {
-            const resp = await fetch(`/api/comments/${commentId}/like`, {
-                method: 'POST',
-                headers: { 'Accept': 'application/json' }
-            });
+            const resp = await fetch(`/api/comments/${commentId}/like`, { method: 'POST', headers: { 'Accept': 'application/json' } });
             const data = await resp.json();
             if (data.code === 200 && data.data) {
                 btn.classList.toggle('liked', Boolean(data.data.liked));
                 const countEl = btn.querySelector('.like-count');
-                if (countEl) {
-                    countEl.textContent = data.data.count;
-                }
+                if (countEl) countEl.textContent = data.data.count;
             } else if (data.code === 2003) {
-                if (confirm('点赞需要登录，是否前往登录页面？')) {
-                    window.location.href = '/login';
-                }
+                if (confirm('点赞需要登录，是否前往登录页面？')) window.location.href = '/login';
             } else {
                 alert(data.message || '操作失败');
             }
-        } catch (err) {
-            console.error(err);
+        } catch {
             alert('网络请求失败');
         }
     };
@@ -171,22 +294,16 @@
         const listEl = document.getElementById(`sub-comment-list-${id}`);
         if (!panel || !listEl) return;
 
-        const isOpen = !panel.classList.contains('d-none');
-        if (isOpen) {
+        if (!panel.classList.contains('d-none')) {
             panel.classList.add('d-none');
             return;
         }
-
         panel.classList.remove('d-none');
-        if (listEl.dataset.loaded === 'true') {
-            return;
-        }
+        if (listEl.dataset.loaded === 'true') return;
 
         listEl.textContent = '加载中...';
         try {
-            const resp = await fetch(`/comment/${id}`, {
-                headers: { 'Accept': 'application/json' }
-            });
+            const resp = await fetch(`/comment/${id}`, { headers: { 'Accept': 'application/json' } });
             const result = await resp.json();
             listEl.innerHTML = '';
             const items = Array.isArray(result.data) ? result.data.slice().reverse() : [];
@@ -234,26 +351,20 @@
                 });
             }
             listEl.dataset.loaded = 'true';
-        } catch (err) {
-            console.error(err);
+        } catch {
             listEl.textContent = '加载失败，请重试';
         }
     };
 
     window.showSelectTag = function () {
-        const el = document.getElementById('select-tag');
-        if (el) el.classList.remove('d-none');
+        document.getElementById('select-tag')?.classList.remove('d-none');
     };
 
     window.selectTag = function (el) {
         const value = el.getAttribute('data-tag');
         const input = document.getElementById('tag');
         if (!value || !input) return;
-        const current = input.value
-            .replace(/，/g, ',')
-            .split(',')
-            .map((t) => t.trim())
-            .filter(Boolean);
+        const current = input.value.replace(/，/g, ',').split(',').map((t) => t.trim()).filter(Boolean);
         if (!current.includes(value)) {
             current.push(value);
             input.value = current.join(',');
@@ -267,22 +378,19 @@
         const uploadInput = document.getElementById('editor-image-input');
         const uploadBtn = document.getElementById('btn-upload-image');
         const statusEl = document.getElementById('editor-upload-status');
-
         if (!textarea) return;
 
         function insertText(before, after, placeholder) {
             const start = textarea.selectionStart;
             const end = textarea.selectionEnd;
             const selected = textarea.value.substring(start, end) || placeholder || '';
-            const replacement = before + selected + after;
-            textarea.setRangeText(replacement, start, end, 'end');
+            textarea.setRangeText(before + selected + after, start, end, 'end');
             textarea.focus();
         }
 
         document.querySelectorAll('[data-md-action]').forEach((btn) => {
             btn.addEventListener('click', () => {
-                const action = btn.getAttribute('data-md-action');
-                switch (action) {
+                switch (btn.getAttribute('data-md-action')) {
                     case 'bold': insertText('**', '**', '加粗文本'); break;
                     case 'italic': insertText('*', '*', '斜体文本'); break;
                     case 'heading': insertText('\n## ', '\n', '小节标题'); break;
@@ -305,6 +413,7 @@
                     previewToggle.classList.add('cb-btn-ghost');
                 } else {
                     preview.innerHTML = renderMarkdown(textarea.value);
+                    enhanceCodeBlocks(preview);
                     textarea.classList.add('d-none');
                     preview.classList.remove('d-none');
                     previewToggle.classList.remove('cb-btn-ghost');
@@ -319,10 +428,7 @@
             formData.append('file', file);
             if (statusEl) statusEl.textContent = '图片上传中...';
             try {
-                const resp = await fetch('/file/upload', {
-                    method: 'POST',
-                    body: formData
-                });
+                const resp = await fetch('/file/upload', { method: 'POST', body: formData });
                 const result = await resp.json();
                 if (result.success === 1 && result.url) {
                     insertText(`\n![${file.name || 'image'}](${result.url})\n`, '', '');
@@ -331,8 +437,7 @@
                     alert(result.message || '图片上传失败');
                     if (statusEl) statusEl.textContent = '';
                 }
-            } catch (err) {
-                console.error(err);
+            } catch {
                 alert('图片上传失败，请检查登录状态或文件大小');
                 if (statusEl) statusEl.textContent = '';
             }

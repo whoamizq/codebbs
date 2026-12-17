@@ -5,7 +5,7 @@
     <nav class="navbar navbar-expand-lg py-1">
         <div class="container">
             <a class="navbar-brand fw-bold d-flex align-items-center gap-2" th:href="@{/}">
-                <img th:src="@{/images/logo.png}" alt="logo" width="24" height="24" class="rounded"/>
+                <img th:src="@{/images/logo.png}" alt="logo" width="26" height="26" class="rounded"/>
                 <span th:text="${siteConfig.name}">CodeBBS</span>
             </a>
 
@@ -23,10 +23,10 @@
                 </form>
 
                 <ul class="navbar-nav align-items-lg-center gap-2">
-                    <!-- Theme Switcher: Auto / Light / Dark -->
+                    <!-- Theme Switcher -->
                     <li class="nav-item dropdown">
                         <button class="cb-btn-ghost py-1 px-2" type="button" data-bs-toggle="dropdown"
-                                aria-expanded="false" title="切换黑白主题">
+                                aria-expanded="false" title="切换主题模式">
                             <i id="cb-theme-icon" class="bi bi-circle-half"></i>
                         </button>
                         <ul class="dropdown-menu dropdown-menu-end">
@@ -51,19 +51,27 @@
                         </ul>
                     </li>
 
+                    <li class="nav-item" th:if="${session.user != null && session.user.admin}">
+                        <a class="cb-btn-ghost py-1 px-2" th:href="@{/admin}" title="管理后台">
+                            <i class="bi bi-shield-check"></i><span>管理</span>
+                        </a>
+                    </li>
+
                     <li class="nav-item" th:if="${session.user != null}">
-                        <a class="cb-btn-primary py-1" th:href="@{/publish}">
+                        <a class="cb-btn-brand py-1" th:href="@{/publish}">
                             <i class="bi bi-plus-lg"></i><span>发布</span>
                         </a>
                     </li>
+
                     <li class="nav-item" th:if="${session.user != null}">
-                        <a class="nav-link px-2" th:href="@{/profile/replies}">
+                        <a class="nav-link px-2" th:href="@{/profile/replies}" title="消息通知">
                             <i class="bi bi-bell"></i>
                             <span class="badge rounded-pill bg-danger ms-1 cb-mono"
                                   th:if="${session.unreadCount != null && session.unreadCount > 0}"
                                   th:text="${session.unreadCount}">0</span>
                         </a>
                     </li>
+
                     <li class="nav-item dropdown" th:if="${session.user != null}">
                         <a class="nav-link dropdown-toggle d-flex align-items-center gap-2" href="#"
                            role="button" data-bs-toggle="dropdown" aria-expanded="false">
@@ -74,16 +82,21 @@
                         </a>
                         <ul class="dropdown-menu dropdown-menu-end">
                             <li><a class="dropdown-item" th:href="@{/profile/questions}"><i class="bi bi-file-text me-2"></i>我的发布</a></li>
+                            <li><a class="dropdown-item" th:href="@{/profile/bookmarks}"><i class="bi bi-bookmark me-2"></i>我的收藏</a></li>
                             <li><a class="dropdown-item" th:href="@{/profile/replies}"><i class="bi bi-chat-dots me-2"></i>我的消息</a></li>
+                            <li><a class="dropdown-item" th:href="@{/profile/settings}"><i class="bi bi-gear me-2"></i>资料与安全设置</a></li>
+                            <li th:if="${session.user.admin}"><hr class="dropdown-divider"/></li>
+                            <li th:if="${session.user.admin}"><a class="dropdown-item" th:href="@{/admin}"><i class="bi bi-shield-check me-2"></i>社区管理后台</a></li>
                             <li><hr class="dropdown-divider"/></li>
                             <li><a class="dropdown-item text-danger" th:href="@{/logout}"><i class="bi bi-box-arrow-right me-2"></i>退出登录</a></li>
                         </ul>
                     </li>
+
                     <li class="nav-item" th:if="${session.user == null}">
                         <a class="cb-btn-ghost py-1" th:href="@{/login}">登录</a>
                     </li>
                     <li class="nav-item" th:if="${session.user == null}">
-                        <a class="cb-btn-primary py-1" th:href="@{/register}">注册</a>
+                        <a class="cb-btn-brand py-1" th:href="@{/register}">注册</a>
                     </li>
                 </ul>
             </div>

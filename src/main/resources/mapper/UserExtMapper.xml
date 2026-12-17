@@ -7,6 +7,8 @@
         <result column="username" jdbcType="VARCHAR" property="username"/>
         <result column="password_hash" jdbcType="VARCHAR" property="passwordHash"/>
         <result column="name" jdbcType="VARCHAR" property="name"/>
+        <result column="email" jdbcType="VARCHAR" property="email"/>
+        <result column="role" jdbcType="VARCHAR" property="role"/>
         <result column="token" jdbcType="VARCHAR" property="token"/>
         <result column="gmt_create" jdbcType="BIGINT" property="gmtCreate"/>
         <result column="gmt_modified" jdbcType="BIGINT" property="gmtModified"/>
@@ -14,23 +16,94 @@
         <result column="avatar_url" jdbcType="VARCHAR" property="avatarUrl"/>
     </resultMap>
 
+    <sql id="Full_Columns">
+        id, account_id, username, password_hash, name, email, role, token, gmt_create, gmt_modified, bio, avatar_url
+    </sql>
+
+    <select id="selectByIdFull" parameterType="java.lang.Long" resultMap="UserExtResultMap">
+        select <include refid="Full_Columns"/>
+        from user
+        where id = #{id,jdbcType=BIGINT}
+    </select>
+
+    <select id="selectByToken" parameterType="java.lang.String" resultMap="UserExtResultMap">
+        select <include refid="Full_Columns"/>
+        from user
+        where token = #{token,jdbcType=VARCHAR}
+        limit 1
+    </select>
+
     <select id="selectByUsername" parameterType="java.lang.String" resultMap="UserExtResultMap">
-        select id, account_id, username, password_hash, name, token, gmt_create, gmt_modified, bio, avatar_url
+        select <include refid="Full_Columns"/>
         from user
         where username = #{username,jdbcType=VARCHAR}
         limit 1
     </select>
 
+    <select id="selectByUsernameAndEmail" resultMap="UserExtResultMap">
+        select <include refid="Full_Columns"/>
+        from user
+        where username = #{username,jdbcType=VARCHAR}
+          and email = #{email,jdbcType=VARCHAR}
+        limit 1
+    </select>
+
+    <select id="selectByIds" resultMap="UserExtResultMap">
+        select <include refid="Full_Columns"/>
+        from user
+        where id in
+        <foreach collection="ids" item="id" open="(" separator="," close=")">
+            #{id,jdbcType=BIGINT}
+        </foreach>
+    </select>
+
+    <select id="selectAllUsers" resultMap="UserExtResultMap">
+        select <include refid="Full_Columns"/>
+        from user
+        order by gmt_create desc
+        limit #{offset}, #{limit}
+    </select>
+
+    <select id="countAllUsers" resultType="long">
+        select count(*) from user
+    </select>
+
     <insert id="insertLocalUser" parameterType="com.whoamizq.codebbs.model.User" useGeneratedKeys="true" keyProperty="id">
-        insert into user (username, password_hash, name, token, gmt_create, gmt_modified, bio, avatar_url)
+        insert into user (username, password_hash, name, email, role, token, gmt_create, gmt_modified, bio, avatar_url)
         values (#{username,jdbcType=VARCHAR}, #{passwordHash,jdbcType=VARCHAR}, #{name,jdbcType=VARCHAR},
-                #{token,jdbcType=VARCHAR}, #{gmtCreate,jdbcType=BIGINT}, #{gmtModified,jdbcType=BIGINT},
+                #{email,jdbcType=VARCHAR}, #{role,jdbcType=VARCHAR}, #{token,jdbcType=VARCHAR},
+                #{gmtCreate,jdbcType=BIGINT}, #{gmtModified,jdbcType=BIGINT},
                 #{bio,jdbcType=VARCHAR}, #{avatarUrl,jdbcType=VARCHAR})
     </insert>
 
     <update id="updateTokenById">
         update user
         set token = #{token,jdbcType=VARCHAR},
+            gmt_modified = #{gmtModified,jdbcType=BIGINT}
+        where id = #{id,jdbcType=BIGINT}
+    </update>
+
+    <update id="updateProfile">
+        update user
+        set name = #{name,jdbcType=VARCHAR},
+            email = #{email,jdbcType=VARCHAR},
+            bio = #{bio,jdbcType=VARCHAR},
+            avatar_url = #{avatarUrl,jdbcType=VARCHAR},
+            gmt_modified = #{gmtModified,jdbcType=BIGINT}
+        where id = #{id,jdbcType=BIGINT}
+    </update>
+
+    <update id="updatePasswordAndToken">
+        update user
+        set password_hash = #{passwordHash,jdbcType=VARCHAR},
+            token = #{token,jdbcType=VARCHAR},
+            gmt_modified = #{gmtModified,jdbcType=BIGINT}
+        where id = #{id,jdbcType=BIGINT}
+    </update>
+
+    <update id="updateRole">
+        update user
+        set role = #{role,jdbcType=VARCHAR},
             gmt_modified = #{gmtModified,jdbcType=BIGINT}
         where id = #{id,jdbcType=BIGINT}
     </update>

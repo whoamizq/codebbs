@@ -29,8 +29,9 @@ public class IndexController {
                         @RequestParam(name = "size", defaultValue = "10") Integer size,
                         @RequestParam(name = "search", required = false) String search,
                         @RequestParam(name = "tag", required = false) String tag,
+                        @RequestParam(name = "category", required = false) String category,
                         @RequestParam(name = "sort", required = false) String sort) {
-        PaginationDTO<QuestionDTO> pagination = questionService.list(page, size, search, tag, sort);
+        PaginationDTO<QuestionDTO> pagination = questionService.list(page, size, search, tag, category, sort);
         List<String> tags = hotTagCache.getHots();
         if (tags == null || tags.isEmpty()) {
             tags = TagCache.get().get(0).getTags().subList(0, Math.min(10, TagCache.get().get(0).getTags().size()));
@@ -38,8 +39,11 @@ public class IndexController {
         model.addAttribute("pagination", pagination);
         model.addAttribute("search", search);
         model.addAttribute("tag", tag);
+        model.addAttribute("category", category);
         model.addAttribute("tags", tags);
         model.addAttribute("sort", sort);
+        model.addAttribute("hotQuestions", questionService.selectTopHot(5));
+        model.addAttribute("stats", questionService.getCommunityStats());
         return "index";
     }
 }

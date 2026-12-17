@@ -53,6 +53,16 @@ app:
     client-id: ${GITHUB_CLIENT_ID:}
     client-secret: ${GITHUB_CLIENT_SECRET:}
     redirect-uri: ${GITHUB_REDIRECT_URI:http://localhost:18181/callback}
+  admin:
+    enabled: ${ADMIN_INIT_ENABLED:true}
+    username: ${ADMIN_USERNAME:admin}
+    password: ${ADMIN_PASSWORD:admin123456}
+    name: ${ADMIN_NAME:社区管理员}
+    email: ${ADMIN_EMAIL:admin@codebbs.local}
+  auth:
+    reset-token-minutes: 15
+    # Development helper: keep false in production; reset link is always logged on server
+    expose-reset-link-in-page: ${AUTH_EXPOSE_RESET_LINK:false}
   storage:
     # Supported values: mysql (default, LONGBLOB), local (filesystem), s3 (AWS S3 / MinIO / OSS / R2)
     type: ${STORAGE_TYPE:mysql}

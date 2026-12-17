@@ -1,9 +1,10 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
 <mapper namespace="com.whoamizq.codebbs.mapper.QuestionExtMapper">
-    <resultMap id="BaseResultMap" type="com.whoamizq.codebbs.model.Question">
+    <resultMap id="FullResultMap" type="com.whoamizq.codebbs.model.Question">
         <id column="id" property="id" jdbcType="BIGINT"/>
         <result column="title" property="title" jdbcType="VARCHAR"/>
+        <result column="description" property="description" jdbcType="LONGVARCHAR"/>
         <result column="gmt_create" property="gmtCreate" jdbcType="BIGINT"/>
         <result column="gmt_modified" property="gmtModified" jdbcType="BIGINT"/>
         <result column="creator" property="creator" jdbcType="BIGINT"/>
@@ -11,7 +12,49 @@
         <result column="view_count" property="viewCount" jdbcType="INTEGER"/>
         <result column="like_count" property="likeCount" jdbcType="INTEGER"/>
         <result column="tag" property="tag" jdbcType="VARCHAR"/>
+        <result column="category" property="category" jdbcType="VARCHAR"/>
+        <result column="pinned" property="pinned" jdbcType="BIT"/>
+        <result column="featured" property="featured" jdbcType="BIT"/>
     </resultMap>
+
+    <sql id="Full_Columns">
+        id, title, description, gmt_create, gmt_modified, creator, comment_count, view_count, like_count, tag, category, pinned, featured
+    </sql>
+
+    <insert id="insertFull" parameterType="com.whoamizq.codebbs.model.Question" useGeneratedKeys="true" keyProperty="id">
+        insert into question (title, description, creator, comment_count, view_count, like_count, tag, category, pinned, featured, gmt_create, gmt_modified)
+        values (#{title,jdbcType=VARCHAR}, #{description,jdbcType=LONGVARCHAR}, #{creator,jdbcType=BIGINT},
+                #{commentCount,jdbcType=INTEGER}, #{viewCount,jdbcType=INTEGER}, #{likeCount,jdbcType=INTEGER},
+                #{tag,jdbcType=VARCHAR}, #{category,jdbcType=VARCHAR}, #{pinned,jdbcType=BIT}, #{featured,jdbcType=BIT},
+                #{gmtCreate,jdbcType=BIGINT}, #{gmtModified,jdbcType=BIGINT})
+    </insert>
+
+    <update id="updateContent" parameterType="com.whoamizq.codebbs.model.Question">
+        update question
+        set title = #{title,jdbcType=VARCHAR},
+            description = #{description,jdbcType=LONGVARCHAR},
+            tag = #{tag,jdbcType=VARCHAR},
+            category = #{category,jdbcType=VARCHAR},
+            gmt_modified = #{gmtModified,jdbcType=BIGINT}
+        where id = #{id,jdbcType=BIGINT}
+    </update>
+
+    <update id="updateModeration">
+        update question
+        <set>
+            <if test="pinned != null">
+                pinned = #{pinned,jdbcType=BIT},
+            </if>
+            <if test="featured != null">
+                featured = #{featured,jdbcType=BIT},
+            </if>
+        </set>
+        where id = #{id,jdbcType=BIGINT}
+    </update>
+
+    <delete id="deleteById" parameterType="java.lang.Long">
+        delete from question where id = #{id,jdbcType=BIGINT}
+    </delete>
 
     <update id="incView" parameterType="com.whoamizq.codebbs.model.Question">
         update question
@@ -25,8 +68,37 @@
         where id = #{id}
     </update>
 
-    <select id="selectRelated" parameterType="com.whoamizq.codebbs.model.Question" resultMap="BaseResultMap">
-        select * from question
+    <update id="updateLikeCountDelta">
+        update question
+        set like_count = GREATEST(0, like_count + #{delta,jdbcType=INTEGER})
+        where id = #{id,jdbcType=BIGINT}
+    </update>
+
+    <select id="selectFullById" parameterType="java.lang.Long" resultMap="FullResultMap">
+        select <include refid="Full_Columns"/>
+        from question
+        where id = #{id,jdbcType=BIGINT}
+    </select>
+
+    <select id="selectByIds" resultMap="FullResultMap">
+        select <include refid="Full_Columns"/>
+        from question
+        where id in
+        <foreach collection="ids" item="id" open="(" separator="," close=")">
+            #{id,jdbcType=BIGINT}
+        </foreach>
+    </select>
+
+    <select id="selectByCreator" resultMap="FullResultMap">
+        select <include refid="Full_Columns"/>
+        from question
+        where creator = #{creator,jdbcType=BIGINT}
+        order by gmt_create desc
+        limit #{offset}, #{limit}
+    </select>
+
+    <select id="selectRelated" parameterType="com.whoamizq.codebbs.model.Question" resultMap="FullResultMap">
+        select <include refid="Full_Columns"/> from question
         <where>
             <if test="id != null">
                 and id != #{id}
@@ -35,7 +107,14 @@
                 and tag regexp #{tag}
             </if>
         </where>
-        order by gmt_create desc limit 20
+        order by gmt_create desc limit 8
+    </select>
+
+    <select id="selectTopHot" resultMap="FullResultMap">
+        select <include refid="Full_Columns"/>
+        from question
+        order by featured desc, (like_count * 3 + comment_count * 2 + view_count) desc, gmt_create desc
+        limit #{limit}
     </select>
 
     <select id="countBySearch" parameterType="com.whoamizq.codebbs.dto.QuestionQueryDTO"
@@ -48,8 +127,14 @@
             <if test="tag != null and tag != ''">
                 and tag regexp #{tag}
             </if>
+            <if test="category != null and category != ''">
+                and category = #{category}
+            </if>
             <if test="sort != null and sort == 'no'">
                 and comment_count = 0
+            </if>
+            <if test="sort != null and sort == 'featured'">
+                and featured = 1
             </if>
             <if test="time != null">
                 and gmt_create &gt; #{time}
@@ -58,8 +143,8 @@
     </select>
 
     <select id="selectBySearch" parameterType="com.whoamizq.codebbs.dto.QuestionQueryDTO"
-            resultMap="BaseResultMap">
-        select * from question
+            resultMap="FullResultMap">
+        select <include refid="Full_Columns"/> from question
         <where>
             <if test="search != null and search != ''">
                 and title regexp #{search}
@@ -67,8 +152,14 @@
             <if test="tag != null and tag != ''">
                 and tag regexp #{tag}
             </if>
+            <if test="category != null and category != ''">
+                and category = #{category}
+            </if>
             <if test="sort != null and sort == 'no'">
                 and comment_count = 0
+            </if>
+            <if test="sort != null and sort == 'featured'">
+                and featured = 1
             </if>
             <if test="time != null">
                 and gmt_create &gt; #{time}
@@ -76,12 +167,24 @@
         </where>
         <choose>
             <when test="sort != null and (sort == 'hot' or sort == 'hot7' or sort == 'hot30')">
-                order by comment_count desc, gmt_create desc
+                order by pinned desc, (like_count * 3 + comment_count * 2) desc, gmt_create desc
             </when>
             <otherwise>
-                order by gmt_create desc
+                order by pinned desc, gmt_create desc
             </otherwise>
         </choose>
         limit #{page}, #{size}
+    </select>
+
+    <select id="countAllQuestions" resultType="long">
+        select count(*) from question
+    </select>
+
+    <select id="countTodayQuestions" resultType="long">
+        select count(*) from question where gmt_create &gt;= #{since}
+    </select>
+
+    <select id="countAllComments" resultType="long">
+        select count(*) from comment
     </select>
 </mapper>

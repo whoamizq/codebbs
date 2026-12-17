@@ -12,6 +12,23 @@ public class AppProperties {
     private Wechat wechat = new Wechat();
     private Github github = new Github();
     private Storage storage = new Storage();
+    private Admin admin = new Admin();
+    private Auth auth = new Auth();
+
+    @Data
+    public static class Admin {
+        private boolean enabled = true;
+        private String username = "admin";
+        private String password = "admin123456";
+        private String name = "社区管理员";
+        private String email = "admin@codebbs.local";
+    }
+
+    @Data
+    public static class Auth {
+        private int resetTokenMinutes = 15;
+        private boolean exposeResetLinkInPage = false;
+    }
 
     @Data
     public static class Site {

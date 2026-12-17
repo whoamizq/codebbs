@@ -2,6 +2,7 @@ package com.whoamizq.codebbs.controller;
 
 import com.whoamizq.codebbs.cache.TagCache;
 import com.whoamizq.codebbs.dto.QuestionDTO;
+import com.whoamizq.codebbs.enums.CategoryEnum;
 import com.whoamizq.codebbs.exception.CustomizeErrorCode;
 import com.whoamizq.codebbs.exception.CustomizeException;
 import com.whoamizq.codebbs.model.Question;
@@ -34,12 +35,13 @@ public class PublishController {
             return "redirect:/login";
         }
         QuestionDTO question = questionService.getById(id);
-        if (!Objects.equals(question.getCreator(), user.getId())) {
+        if (!Objects.equals(question.getCreator(), user.getId()) && !user.isAdmin()) {
             throw new CustomizeException(CustomizeErrorCode.INVALID_OPERATION);
         }
         model.addAttribute("title", question.getTitle());
         model.addAttribute("description", question.getDescription());
         model.addAttribute("tag", question.getTag());
+        model.addAttribute("category", CategoryEnum.of(question.getCategory()).getCode());
         model.addAttribute("id", question.getId());
         model.addAttribute("tags", TagCache.get());
         return "publish";
@@ -50,6 +52,7 @@ public class PublishController {
         if (session.getAttribute("user") == null) {
             return "redirect:/login";
         }
+        model.addAttribute("category", CategoryEnum.AI.getCode());
         model.addAttribute("tags", TagCache.get());
         return "publish";
     }
@@ -59,6 +62,7 @@ public class PublishController {
             @RequestParam(value = "title", required = false) String title,
             @RequestParam(value = "description", required = false) String description,
             @RequestParam(value = "tag", required = false) String tag,
+            @RequestParam(value = "category", required = false) String category,
             @RequestParam(value = "id", required = false) Long id,
             HttpSession session,
             Model model) {
@@ -66,6 +70,7 @@ public class PublishController {
         model.addAttribute("title", title);
         model.addAttribute("description", description);
         model.addAttribute("tag", tag);
+        model.addAttribute("category", CategoryEnum.of(category).getCode());
         model.addAttribute("id", id);
         model.addAttribute("tags", TagCache.get());
 
@@ -102,8 +107,9 @@ public class PublishController {
         question.setTitle(title.trim());
         question.setDescription(description);
         question.setTag(normalizedTag);
+        question.setCategory(CategoryEnum.of(category).getCode());
         question.setId(id);
-        questionService.createOrUpdate(question, user.getId());
+        questionService.createOrUpdate(question, user);
         return "redirect:/";
     }
 }

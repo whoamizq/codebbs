@@ -12,26 +12,91 @@
     <div class="row g-4">
         <div class="col-lg-9">
             <article class="cb-card p-3 p-md-4 mb-4">
-                <h3 class="fw-bold mb-2" style="letter-spacing: -0.02em;" th:text="${question.title}">标题</h3>
+                <!-- Badges & Admin quick actions -->
+                <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+                    <span class="cb-badge-pin" th:if="${question.pinnedPost}">
+                        <i class="bi bi-pin-angle-fill"></i>置顶
+                    </span>
+                    <span class="cb-badge-featured" th:if="${question.featuredPost}">
+                        <i class="bi bi-stars"></i>精华
+                    </span>
+                    <a class="cb-cat-badge"
+                       th:classappend="${question.categoryEnum.cssClass}"
+                       th:href="@{/(category=${question.categoryEnum.code})}">
+                        <i class="bi" th:classappend="${question.categoryEnum.icon}"></i>
+                        <span th:text="${question.categoryEnum.label}">AI 实践</span>
+                    </a>
+                    <span class="cb-muted small cb-mono ms-auto">
+                        预计阅读 <span th:text="${question.readingMinutes}">1</span> 分钟
+                    </span>
+                </div>
+
+                <h3 class="fw-bold mb-3" style="letter-spacing: -0.02em;" th:text="${question.title}">标题</h3>
+
                 <div class="cb-muted small d-flex flex-wrap align-items-center gap-3 pb-3 border-bottom cb-mono">
-                    <span><i class="bi bi-person me-1"></i><span th:text="${question.user.name}">作者</span></span>
+                    <span class="d-inline-flex align-items-center gap-1">
+                        <i class="bi bi-person"></i>
+                        <span th:text="${question.user.name}">作者</span>
+                        <span class="cb-badge-admin" th:if="${question.user.admin}">ADMIN</span>
+                    </span>
                     <span><i class="bi bi-clock me-1"></i><span th:text="${#dates.format(question.gmtCreate,'yyyy-MM-dd HH:mm')}"></span></span>
                     <span><i class="bi bi-eye me-1"></i><span th:text="${question.viewCount}">0</span></span>
-                    <a th:if="${session.user != null && session.user.id == question.creator}"
-                       th:href="@{'/publish/' + ${question.id}}"
-                       class="cb-btn-ghost py-0 px-2 ms-auto">
-                        <i class="bi bi-pencil"></i><span>编辑</span>
-                    </a>
+
+                    <div class="ms-auto d-flex flex-wrap align-items-center gap-1" th:if="${canEdit}">
+                        <form th:if="${session.user != null && session.user.admin}"
+                              th:action="@{'/admin/questions/' + ${question.id} + '/pin'}" method="post" class="d-inline">
+                            <input type="hidden" name="redirect" th:value="${'/question/' + question.id}"/>
+                            <button type="submit" class="cb-btn-ghost py-0 px-2 small">
+                                <i class="bi bi-pin-angle"></i>
+                                <span th:text="${question.pinnedPost ? '取消置顶' : '置顶'}">置顶</span>
+                            </button>
+                        </form>
+                        <form th:if="${session.user != null && session.user.admin}"
+                              th:action="@{'/admin/questions/' + ${question.id} + '/feature'}" method="post" class="d-inline">
+                            <input type="hidden" name="redirect" th:value="${'/question/' + question.id}"/>
+                            <button type="submit" class="cb-btn-ghost py-0 px-2 small">
+                                <i class="bi bi-stars"></i>
+                                <span th:text="${question.featuredPost ? '取消精华' : '加精'}">加精</span>
+                            </button>
+                        </form>
+                        <a th:href="@{'/publish/' + ${question.id}}" class="cb-btn-ghost py-0 px-2 small">
+                            <i class="bi bi-pencil"></i><span>编辑</span>
+                        </a>
+                        <button type="button" class="cb-btn-ghost py-0 px-2 small text-danger"
+                                th:onclick="'deleteQuestion(' + ${question.id} + ')'">
+                            <i class="bi bi-trash"></i><span>删除</span>
+                        </button>
+                    </div>
                 </div>
 
                 <textarea id="question-markdown-source" class="d-none" th:text="${question.description}"></textarea>
                 <div id="question-markdown-view" class="markdown-body my-4"></div>
 
-                <div class="pt-3 border-top" th:if="${question.tag != null && !#strings.isEmpty(question.tag)}">
-                    <a class="cb-tag"
-                       th:each="t : ${#strings.arraySplit(question.tag, ',')}"
-                       th:href="@{/(page=1,tag=${#strings.trim(t)})}"
-                       th:text="'#' + ${#strings.trim(t)}">#Tag</a>
+                <!-- Tags + Post Like/Bookmark Bar -->
+                <div class="pt-3 border-top d-flex flex-wrap justify-content-between align-items-center gap-3">
+                    <div th:if="${question.tag != null && !#strings.isEmpty(question.tag)}">
+                        <a class="cb-tag"
+                           th:each="t : ${#strings.arraySplit(question.tag, ',')}"
+                           th:href="@{/(page=1,tag=${#strings.trim(t)})}"
+                           th:text="'#' + ${#strings.trim(t)}">#Tag</a>
+                    </div>
+                    <div class="d-flex align-items-center gap-2 ms-auto">
+                        <button type="button" class="cb-action-btn"
+                                th:data-id="${question.id}"
+                                th:classappend="${questionLiked} ? 'liked'"
+                                onclick="toggleQuestionLike(this)">
+                            <i class="bi bi-hand-thumbs-up"></i>
+                            <span>赞同</span>
+                            <span class="question-like-count" th:text="${question.likeCount != null ? question.likeCount : 0}">0</span>
+                        </button>
+                        <button type="button" class="cb-action-btn"
+                                th:data-id="${question.id}"
+                                th:classappend="${questionBookmarked} ? 'bookmarked'"
+                                onclick="toggleQuestionBookmark(this)">
+                            <i class="bi bi-bookmark"></i>
+                            <span class="bookmark-label" th:text="${questionBookmarked ? '已收藏' : '收藏'}">收藏</span>
+                        </button>
+                    </div>
                 </div>
             </article>
 
@@ -54,7 +119,10 @@
                              alt="avatar"/>
                         <div class="flex-grow-1 min-w-0">
                             <div class="d-flex justify-content-between align-items-center mb-1">
-                                <span class="fw-semibold small" th:text="${comment.user != null ? comment.user.name : '匿名用户'}">用户</span>
+                                <span class="fw-semibold small d-inline-flex align-items-center gap-1">
+                                    <span th:text="${comment.user != null ? comment.user.name : '匿名用户'}">用户</span>
+                                    <span class="cb-badge-admin" th:if="${comment.user != null && comment.user.admin}">ADMIN</span>
+                                </span>
                                 <span class="cb-muted small cb-mono" th:text="${#dates.format(comment.gmtCreate,'yyyy-MM-dd HH:mm')}"></span>
                             </div>
                             <div class="mb-2 small" style="white-space: pre-wrap; line-height: 1.65;" th:text="${comment.content}"></div>
@@ -64,13 +132,13 @@
                                         th:data-id="${comment.id}"
                                         th:classappend="${comment.status == 1} ? 'liked'"
                                         onclick="toggleLike(this)">
-                                    <i class="bi bi-hand-thumbs-up me-1"></i>
+                                    <i class="bi bi-hand-thumbs-up"></i>
                                     <span class="like-count" th:text="${comment.likedCount}">0</span>
                                 </button>
                                 <button type="button" class="cb-action-btn"
                                         th:data-id="${comment.id}"
                                         onclick="toggleSubComments(this)">
-                                    <i class="bi bi-chat me-1"></i>
+                                    <i class="bi bi-chat"></i>
                                     <span th:text="${comment.commentCount}">0</span>
                                 </button>
                             </div>
@@ -104,13 +172,14 @@
                 <textarea class="form-control mb-3" rows="5" id="comment_content"
                           placeholder="输入你的见解、Prompt 思路或排错方案..."></textarea>
                 <div class="text-end">
-                    <button type="button" class="cb-btn-primary px-4" onclick="postComment()">提交回复</button>
+                    <button type="button" class="cb-btn-brand px-4" onclick="postComment()">提交回复</button>
                 </div>
             </section>
         </div>
 
         <!-- Sidebar -->
         <aside class="col-lg-3">
+            <!-- Author Card -->
             <div class="cb-card p-3 mb-3">
                 <div class="fw-semibold small mb-3">发起人</div>
                 <div class="d-flex align-items-center gap-2">
@@ -118,10 +187,22 @@
                          th:src="${question.user.avatarUrl != null ? question.user.avatarUrl : '/images/default-avatar.png'}"
                          alt="author"/>
                     <div class="min-w-0">
-                        <div class="fw-semibold small text-truncate" th:text="${question.user.name}">作者</div>
+                        <div class="fw-semibold small d-flex align-items-center gap-1">
+                            <span class="text-truncate" th:text="${question.user.name}">作者</span>
+                            <span class="cb-badge-admin" th:if="${question.user.admin}">ADMIN</span>
+                        </div>
                         <div class="cb-muted small text-truncate" th:if="${question.user.bio != null}" th:text="${question.user.bio}"></div>
                     </div>
                 </div>
+            </div>
+
+            <!-- Auto-generated Sticky TOC -->
+            <div id="article-toc-card" class="cb-card p-3 mb-3 cb-toc d-none">
+                <div class="fw-semibold small mb-2 d-flex align-items-center gap-1">
+                    <i class="bi bi-list-nested"></i>
+                    <span>文章目录</span>
+                </div>
+                <div id="article-toc-list"></div>
             </div>
 
             <div th:replace="~{wechat :: wechat}"></div>
@@ -129,7 +210,7 @@
             <div class="cb-card p-3" th:if="${!#lists.isEmpty(relatedQuestions)}">
                 <div class="fw-semibold small mb-2">相关分享 / 问题</div>
                 <ul class="list-unstyled mb-0 small">
-                    <li class="py-1 border-bottom" th:each="related : ${relatedQuestions}">
+                    <li class="py-2 border-bottom" th:each="related : ${relatedQuestions}">
                         <a class="text-decoration-none cb-text-secondary" th:href="@{'/question/' + ${related.id}}"
                            th:text="${related.title}">相关问题</a>
                     </li>

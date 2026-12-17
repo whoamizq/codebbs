@@ -14,6 +14,7 @@
                 <h5 class="fw-bold text-center mb-1" style="letter-spacing: -0.02em;" th:text="${siteConfig.name}">CodeBBS</h5>
                 <p class="cb-muted text-center small mb-4" th:text="${siteConfig.subtitle}">AI 实践、技术分享与问题解决社区</p>
 
+                <div class="alert alert-success py-2 small" th:if="${param.resetSuccess != null}">密码重置成功，请使用新密码登录。</div>
                 <div class="alert alert-danger py-2 small" th:if="${error != null}" th:text="${error}"></div>
                 <div class="alert alert-warning py-2 small" th:if="${param.oauthError != null}">GitHub 登录失败，请重试或使用账号密码登录。</div>
 
@@ -23,12 +24,15 @@
                         <input type="text" class="form-control" id="username" name="username"
                                th:value="${username}" required autofocus placeholder="请输入用户名"/>
                     </div>
-                    <div class="mb-3">
-                        <label for="password" class="form-label small fw-semibold">密码</label>
+                    <div class="mb-2">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <label for="password" class="form-label small fw-semibold mb-0">密码</label>
+                            <a th:href="@{/forgot-password}" class="small cb-muted text-decoration-none">忘记密码？</a>
+                        </div>
                         <input type="password" class="form-control" id="password" name="password"
                                required placeholder="请输入密码"/>
                     </div>
-                    <button type="submit" class="cb-btn-primary w-100 py-2 mb-3">登录</button>
+                    <button type="submit" class="cb-btn-brand w-100 py-2 mt-2 mb-3">登录</button>
                 </form>
 
                 <div th:if="${githubLoginEnabled}">

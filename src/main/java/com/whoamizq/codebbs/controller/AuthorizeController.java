@@ -22,7 +22,7 @@ import org.springframework.web.util.UriComponentsBuilder;
 import java.util.UUID;
 
 /**
- * Authentication controller supporting both local accounts and GitHub OAuth.
+ * Authentication controller supporting local login/register, password reset, and optional GitHub OAuth.
  */
 @Controller
 @Slf4j
@@ -79,6 +79,7 @@ public class AuthorizeController {
     public String doRegister(
             @RequestParam("username") String username,
             @RequestParam(value = "nickname", required = false) String nickname,
+            @RequestParam(value = "email", required = false) String email,
             @RequestParam("password") String password,
             @RequestParam("confirmPassword") String confirmPassword,
             HttpSession session,
@@ -87,9 +88,14 @@ public class AuthorizeController {
 
         model.addAttribute("username", username);
         model.addAttribute("nickname", nickname);
+        model.addAttribute("email", email);
 
         if (StringUtils.isBlank(username) || !username.trim().matches("^[a-zA-Z0-9_-]{3,24}$")) {
             model.addAttribute("error", "用户名需为 3-24 位字母、数字、下划线或连字符");
+            return "register";
+        }
+        if (StringUtils.isNotBlank(email) && !email.trim().matches("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$")) {
+            model.addAttribute("error", "邮箱格式不正确");
             return "register";
         }
         if (StringUtils.isBlank(password) || password.length() < 6) {
@@ -101,13 +107,82 @@ public class AuthorizeController {
             return "register";
         }
 
-        User user = userService.registerLocalUser(username, nickname, password);
+        User user = userService.registerLocalUser(username, nickname, email, password);
         if (user == null) {
             model.addAttribute("error", "该用户名已被注册");
             return "register";
         }
         establishSession(user, session, response);
         return "redirect:/";
+    }
+
+    @GetMapping("/forgot-password")
+    public String forgotPasswordPage() {
+        return "forgot-password";
+    }
+
+    @PostMapping("/forgot-password")
+    public String doForgotPassword(
+            @RequestParam("username") String username,
+            @RequestParam("email") String email,
+            Model model) {
+
+        model.addAttribute("username", username);
+        model.addAttribute("email", email);
+        if (StringUtils.isAnyBlank(username, email)) {
+            model.addAttribute("error", "请输入用户名和绑定邮箱");
+            return "forgot-password";
+        }
+
+        String token = userService.createPasswordResetToken(username, email);
+        if (token == null) {
+            model.addAttribute("error", "用户名与绑定邮箱不匹配，或该账号尚未绑定邮箱（可联系管理员在后台重置）");
+            return "forgot-password";
+        }
+
+        model.addAttribute("success", "重置请求已生成（有效期 " + appProperties.getAuth().getResetTokenMinutes()
+                + " 分钟）。请在服务端日志查看重置链接，或直接由管理员协助处理。");
+        if (appProperties.getAuth().isExposeResetLinkInPage()) {
+            model.addAttribute("resetLink", "/reset-password?token=" + token);
+        }
+        return "forgot-password";
+    }
+
+    @GetMapping("/reset-password")
+    public String resetPasswordPage(@RequestParam(value = "token", required = false) String token, Model model) {
+        if (!userService.isValidResetToken(token)) {
+            model.addAttribute("invalidToken", true);
+            model.addAttribute("error", "重置链接无效或已过期，请重新申请找回密码。");
+        } else {
+            model.addAttribute("token", token);
+        }
+        return "reset-password";
+    }
+
+    @PostMapping("/reset-password")
+    public String doResetPassword(
+            @RequestParam("token") String token,
+            @RequestParam("newPassword") String newPassword,
+            @RequestParam("confirmPassword") String confirmPassword,
+            Model model) {
+
+        model.addAttribute("token", token);
+        if (StringUtils.isBlank(newPassword) || newPassword.length() < 6) {
+            model.addAttribute("error", "新密码长度不能少于 6 位");
+            return "reset-password";
+        }
+        if (!newPassword.equals(confirmPassword)) {
+            model.addAttribute("error", "两次输入的新密码不一致");
+            return "reset-password";
+        }
+
+        boolean ok = userService.resetPasswordByToken(token, newPassword);
+        if (!ok) {
+            model.addAttribute("invalidToken", true);
+            model.addAttribute("error", "重置链接无效或已过期，请重新申请。");
+            return "reset-password";
+        }
+        return "redirect:/login?resetSuccess=true";
     }
 
     @GetMapping("/oauth/github")

@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.whoamizq.codebbs.mapper.QuestionReactionMapper">
+    <select id="countByUserAndQuestionAndType" resultType="int">
+        select count(*)
+        from question_reaction
+        where user_id = #{userId,jdbcType=BIGINT}
+          and question_id = #{questionId,jdbcType=BIGINT}
+          and type = #{type,jdbcType=TINYINT}
+    </select>
+
+    <insert id="insert" parameterType="com.whoamizq.codebbs.model.QuestionReaction" useGeneratedKeys="true" keyProperty="id">
+        insert into question_reaction (user_id, question_id, type, gmt_create)
+        values (#{userId,jdbcType=BIGINT}, #{questionId,jdbcType=BIGINT}, #{type,jdbcType=TINYINT}, #{gmtCreate,jdbcType=BIGINT})
+    </insert>
+
+    <delete id="deleteByUserAndQuestionAndType">
+        delete from question_reaction
+        where user_id = #{userId,jdbcType=BIGINT}
+          and question_id = #{questionId,jdbcType=BIGINT}
+          and type = #{type,jdbcType=TINYINT}
+    </delete>
+
+    <delete id="deleteByQuestionId" parameterType="java.lang.Long">
+        delete from question_reaction
+        where question_id = #{questionId,jdbcType=BIGINT}
+    </delete>
+
+    <select id="countBookmarkedQuestions" parameterType="java.lang.Long" resultType="long">
+        select count(*)
+        from question_reaction qr
+        inner join question q on qr.question_id = q.id
+        where qr.user_id = #{userId,jdbcType=BIGINT}
+          and qr.type = 2
+    </select>
+
+    <select id="selectBookmarkedQuestionIds" resultType="java.lang.Long">
+        select qr.question_id
+        from question_reaction qr
+        inner join question q on qr.question_id = q.id
+        where qr.user_id = #{userId,jdbcType=BIGINT}
+          and qr.type = 2
+        order by qr.gmt_create desc
+        limit #{offset}, #{limit}
+    </select>
+</mapper>

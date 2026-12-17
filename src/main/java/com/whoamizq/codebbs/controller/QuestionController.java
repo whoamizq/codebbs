@@ -5,6 +5,7 @@ import com.whoamizq.codebbs.dto.QuestionDTO;
 import com.whoamizq.codebbs.enums.CommentTypeEnum;
 import com.whoamizq.codebbs.exception.CustomizeErrorCode;
 import com.whoamizq.codebbs.exception.CustomizeException;
+import com.whoamizq.codebbs.model.QuestionReaction;
 import com.whoamizq.codebbs.model.User;
 import com.whoamizq.codebbs.service.CommentService;
 import com.whoamizq.codebbs.service.QuestionService;
@@ -16,6 +17,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 
 import java.util.List;
+import java.util.Objects;
 
 @Controller
 public class QuestionController {
@@ -56,9 +58,16 @@ public class QuestionController {
             }
         }
 
+        boolean questionLiked = user != null && questionService.hasReacted(user.getId(), questionId, QuestionReaction.TYPE_LIKE);
+        boolean questionBookmarked = user != null && questionService.hasReacted(user.getId(), questionId, QuestionReaction.TYPE_BOOKMARK);
+        boolean canEdit = user != null && (Objects.equals(user.getId(), questionDTO.getCreator()) || user.isAdmin());
+
         model.addAttribute("question", questionDTO);
         model.addAttribute("comments", comments);
         model.addAttribute("relatedQuestions", relatedQuestions);
+        model.addAttribute("questionLiked", questionLiked);
+        model.addAttribute("questionBookmarked", questionBookmarked);
+        model.addAttribute("canEdit", canEdit);
         return "question";
     }
 }
