@@ -58,7 +58,7 @@ public class UserService {
         admin.setRole("ADMIN");
         admin.setBio("站点管理员，欢迎交流 AI 实践与开发问题");
         admin.setToken(UUID.randomUUID().toString());
-        admin.setAvatarUrl("/images/default-avatar.png");
+        admin.setAvatarUrl("/images/admin-avatar.png");
         admin.setGmtCreate(now);
         admin.setGmtModified(now);
         userExtMapper.insertLocalUser(admin);

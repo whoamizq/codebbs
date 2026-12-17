@@ -462,14 +462,21 @@ a {
 .cb-badge-admin {
     display: inline-flex;
     align-items: center;
-    font-size: 0.66rem;
+    gap: 0.22rem;
+    font-size: 0.65rem;
     font-weight: 700;
-    letter-spacing: 0.04em;
-    padding: 0.08rem 0.42rem;
-    border-radius: 4px;
-    background-color: var(--cb-brand-soft);
-    color: var(--cb-brand);
-    border: 1px solid rgba(99, 102, 241, 0.25);
+    letter-spacing: 0.06em;
+    padding: 0.1rem 0.48rem;
+    border-radius: 999px;
+    background: linear-gradient(135deg, #18181b 0%, #27272a 100%);
+    color: #fcd34d;
+    border: 1px solid rgba(245, 158, 11, 0.55);
+    box-shadow: 0 1px 4px rgba(245, 158, 11, 0.18);
+}
+
+.cb-avatar-admin {
+    border-color: #f59e0b !important;
+    box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.24);
 }
 
 /* Rich Feed Cards */

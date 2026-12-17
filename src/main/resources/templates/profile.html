@@ -114,12 +114,13 @@
                     <form th:action="@{/profile/settings/info}" method="post" enctype="multipart/form-data">
                         <div class="d-flex align-items-center gap-3 mb-4">
                             <img class="cb-avatar-lg"
-                                 th:src="${profileUser.avatarUrl != null ? profileUser.avatarUrl : '/images/default-avatar.png'}"
+                                 th:classappend="${profileUser.admin} ? 'cb-avatar-admin'"
+                                 th:src="${profileUser.effectiveAvatarUrl}"
                                  alt="avatar"/>
                             <div>
                                 <div class="fw-semibold mb-1 d-flex align-items-center gap-2">
                                     <span th:text="${profileUser.name}">昵称</span>
-                                    <span class="cb-badge-admin" th:if="${profileUser.admin}">ADMIN</span>
+                                    <span class="cb-badge-admin" th:if="${profileUser.admin}"><i class="bi bi-award-fill"></i>ADMIN</span>
                                 </div>
                                 <div class="cb-muted small mb-2" th:if="${profileUser.username != null}">
                                     登录账号：<span class="cb-mono" th:text="${profileUser.username}"></span>

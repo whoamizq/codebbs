@@ -137,10 +137,11 @@
                     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 pt-2 border-top">
                         <div class="d-flex flex-wrap align-items-center gap-2">
                             <img class="cb-avatar-sm"
-                                 th:src="${question.user != null && question.user.avatarUrl != null ? question.user.avatarUrl : '/images/default-avatar.png'}"
+                                 th:classappend="${question.user != null && question.user.admin} ? 'cb-avatar-admin'"
+                                 th:src="${question.user != null ? question.user.effectiveAvatarUrl : '/images/default-avatar.png'}"
                                  alt="avatar"/>
                             <span class="small fw-medium" th:text="${question.user != null ? question.user.name : '匿名用户'}">作者</span>
-                            <span class="cb-badge-admin" th:if="${question.user != null && question.user.admin}">ADMIN</span>
+                            <span class="cb-badge-admin" th:if="${question.user != null && question.user.admin}"><i class="bi bi-award-fill"></i>ADMIN</span>
                             <span class="cb-muted">·</span>
                             <a class="cb-tag"
                                th:if="${question.tag != null && !#strings.isEmpty(question.tag)}"

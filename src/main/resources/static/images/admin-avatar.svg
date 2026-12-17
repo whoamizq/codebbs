@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="adminBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0B0F1E"/>
+      <stop offset="50%" stop-color="#13172A"/>
+      <stop offset="100%" stop-color="#090B14"/>
+    </linearGradient>
+    <radialGradient id="goldAura" cx="50%" cy="22%" r="62%">
+      <stop offset="0%" stop-color="#F59E0B" stop-opacity="0.34"/>
+      <stop offset="60%" stop-color="#6366F1" stop-opacity="0.14"/>
+      <stop offset="100%" stop-color="#090B14" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="goldMetal" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FEF3C7"/>
+      <stop offset="32%" stop-color="#FCD34D"/>
+      <stop offset="68%" stop-color="#F59E0B"/>
+      <stop offset="100%" stop-color="#B45309"/>
+    </linearGradient>
+    <linearGradient id="pearlGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="65%" stop-color="#E2E8F0"/>
+      <stop offset="100%" stop-color="#94A3B8"/>
+    </linearGradient>
+    <filter id="goldGlow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="8" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+    <clipPath id="adminClip">
+      <circle cx="256" cy="256" r="244"/>
+    </clipPath>
+  </defs>
+
+  <g clip-path="url(#adminClip)">
+    <rect x="0" y="0" width="512" height="512" fill="url(#adminBg)"/>
+    <rect x="0" y="0" width="512" height="512" fill="url(#goldAura)"/>
+
+    <!-- Luxury Geometric Crest Rings -->
+    <circle cx="256" cy="256" r="210" fill="none" stroke="url(#goldMetal)" stroke-opacity="0.28" stroke-width="2"/>
+    <circle cx="256" cy="256" r="184" fill="none" stroke="#FDE68A" stroke-opacity="0.14" stroke-width="1.5" stroke-dasharray="4 10"/>
+
+    <!-- Minimalist Crown Emblem Above Head -->
+    <path d="M 186 146 L 202 98 L 236 124 L 256 84 L 276 124 L 310 98 L 326 146 Z"
+          fill="url(#goldMetal)" filter="url(#goldGlow)"/>
+    <rect x="186" y="152" width="140" height="12" rx="6" fill="url(#goldMetal)"/>
+
+    <!-- Architect Head -->
+    <circle cx="256" cy="236" r="64" fill="url(#pearlGrad)"/>
+
+    <!-- Architect Shoulders with Gold Collar V-Line -->
+    <path d="M 114 458 C 114 368, 174 324, 256 324 C 338 324, 398 368, 398 458 L 398 512 L 114 512 Z"
+          fill="url(#pearlGrad)"/>
+    <!-- Subtle Gold Shield Lapel Accent -->
+    <path d="M 218 328 L 256 382 L 294 328"
+          fill="none" stroke="url(#goldMetal)" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>
+    <!-- Center Diamond Pin -->
+    <path d="M 256 396 L 270 416 L 256 436 L 242 416 Z" fill="url(#goldMetal)"/>
+  </g>
+
+  <!-- Double Champagne Gold Bevel Border -->
+  <circle cx="256" cy="256" r="242" fill="none" stroke="url(#goldMetal)" stroke-width="10"/>
+  <circle cx="256" cy="256" r="228" fill="none" stroke="#FEF3C7" stroke-opacity="0.35" stroke-width="2"/>
+</svg>

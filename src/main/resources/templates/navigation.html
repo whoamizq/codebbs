@@ -76,7 +76,8 @@
                         <a class="nav-link dropdown-toggle d-flex align-items-center gap-2" href="#"
                            role="button" data-bs-toggle="dropdown" aria-expanded="false">
                             <img class="cb-avatar-sm"
-                                 th:src="${session.user.avatarUrl != null ? session.user.avatarUrl : '/images/default-avatar.png'}"
+                                 th:classappend="${session.user.admin} ? 'cb-avatar-admin'"
+                                 th:src="${session.user.effectiveAvatarUrl}"
                                  alt="avatar"/>
                             <span th:text="${session.user.name}">User</span>
                         </a>

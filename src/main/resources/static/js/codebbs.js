@@ -322,9 +322,11 @@
                     row.className = 'd-flex gap-2 py-2 border-bottom';
 
                     const avatar = document.createElement('img');
-                    avatar.className = 'cb-avatar-sm';
+                    avatar.className = 'cb-avatar-sm' + (item.user && item.user.admin ? ' cb-avatar-admin' : '');
                     avatar.alt = 'avatar';
-                    avatar.src = (item.user && item.user.avatarUrl) ? item.user.avatarUrl : '/images/default-avatar.png';
+                    avatar.src = (item.user && (item.user.effectiveAvatarUrl || item.user.avatarUrl))
+                        ? (item.user.effectiveAvatarUrl || item.user.avatarUrl)
+                        : '/images/default-avatar.png';
 
                     const body = document.createElement('div');
                     body.className = 'flex-grow-1';

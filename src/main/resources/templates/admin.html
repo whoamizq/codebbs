@@ -108,7 +108,9 @@
                 <tr th:each="u : ${users}">
                     <td>
                         <div class="d-flex align-items-center gap-2">
-                            <img class="cb-avatar-sm" th:src="${u.avatarUrl != null ? u.avatarUrl : '/images/default-avatar.png'}" alt="avatar"/>
+                            <img class="cb-avatar-sm"
+                                 th:classappend="${u.admin} ? 'cb-avatar-admin'"
+                                 th:src="${u.effectiveAvatarUrl}" alt="avatar"/>
                             <span class="fw-semibold" th:text="${u.name}">昵称</span>
                         </div>
                     </td>
@@ -117,7 +119,7 @@
                         <div class="cb-muted" th:if="${u.email != null}" th:text="${u.email}"></div>
                     </td>
                     <td>
-                        <span class="cb-badge-admin" th:if="${u.admin}">ADMIN</span>
+                        <span class="cb-badge-admin" th:if="${u.admin}"><i class="bi bi-award-fill"></i>ADMIN</span>
                         <span class="cb-tag" th:if="${!u.admin}">USER</span>
                     </td>
                     <td class="text-end text-nowrap">

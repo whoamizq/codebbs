@@ -161,5 +161,17 @@ class CodebbsApplicationTests {
         assertThat(userService.resetPasswordByToken(resetToken, "newPass123")).isTrue();
         verify(userExtMapper).updatePasswordAndToken(eq(42L), anyString(), anyString(), anyLong());
         verify(tokenMapper).markUsed(7L);
+
+        User adminUser = new User();
+        adminUser.setRole("ADMIN");
+        adminUser.setAvatarUrl("/images/default-avatar.png");
+        assertThat(adminUser.getEffectiveAvatarUrl()).isEqualTo("/images/admin-avatar.png");
+
+        User normalUser = new User();
+        normalUser.setRole("USER");
+        assertThat(normalUser.getEffectiveAvatarUrl()).isEqualTo("/images/default-avatar.png");
+
+        adminUser.setAvatarUrl("/files/custom.png");
+        assertThat(adminUser.getEffectiveAvatarUrl()).isEqualTo("/files/custom.png");
     }
 }
