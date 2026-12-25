@@ -1,6 +1,7 @@
 package com.whoamizq.codebbs.service;
 
 import com.whoamizq.codebbs.dto.CommunityStatsDTO;
+import com.whoamizq.codebbs.dto.ContributorDTO;
 import com.whoamizq.codebbs.dto.PaginationDTO;
 import com.whoamizq.codebbs.dto.QuestionDTO;
 import com.whoamizq.codebbs.dto.QuestionQueryDTO;
@@ -161,6 +162,27 @@ public class QuestionService {
     public List<QuestionDTO> selectTopHot(int limit) {
         List<Question> top = questionExtMapper.selectTopHot(limit);
         return toQuestionDTOs(top);
+    }
+
+    public List<ContributorDTO> selectTopContributors(int limit) {
+        List<ContributorDTO> rows = questionExtMapper.selectTopContributors(limit);
+        if (rows == null || rows.isEmpty()) {
+            return Collections.emptyList();
+        }
+        List<Long> ids = rows.stream()
+                .map(ContributorDTO::getUserId)
+                .filter(Objects::nonNull)
+                .distinct()
+                .collect(Collectors.toList());
+        if (ids.isEmpty()) {
+            return Collections.emptyList();
+        }
+        Map<Long, User> userMap = userExtMapper.selectByIds(ids).stream()
+                .collect(Collectors.toMap(User::getId, Function.identity(), (a, b) -> a));
+        for (ContributorDTO row : rows) {
+            row.setUser(userMap.getOrDefault(row.getUserId(), fallbackUser()));
+        }
+        return rows;
     }
 
     public CommunityStatsDTO getCommunityStats() {

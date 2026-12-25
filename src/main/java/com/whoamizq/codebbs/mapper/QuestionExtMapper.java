@@ -1,5 +1,6 @@
 package com.whoamizq.codebbs.mapper;
 
+import com.whoamizq.codebbs.dto.ContributorDTO;
 import com.whoamizq.codebbs.dto.QuestionQueryDTO;
 import com.whoamizq.codebbs.model.Question;
 import org.apache.ibatis.annotations.Param;
@@ -40,4 +41,6 @@ public interface QuestionExtMapper {
     long countTodayQuestions(@Param("since") long since);
 
     long countAllComments();
+
+    List<ContributorDTO> selectTopContributors(@Param("limit") int limit);
 }

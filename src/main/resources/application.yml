@@ -2,6 +2,8 @@ server:
   port: ${SERVER_PORT:18181}
 
 spring:
+  profiles:
+    active: local
   application:
     name: codebbs
   datasource:
@@ -25,6 +27,14 @@ spring:
       max-request-size: 10MB
   thymeleaf:
     cache: ${THYMELEAF_CACHE:false}
+  messages:
+    basename: messages
+    encoding: UTF-8
+    fallback-to-system-locale: false
+  devtools:
+    restart:
+      poll-interval: 2s
+      quiet-period: 1s
 
 mybatis:
   configuration:
@@ -40,15 +50,10 @@ logging:
 
 app:
   site:
-    name: ${SITE_NAME:CodeBBS 码谈}
-    subtitle: ${SITE_SUBTITLE:AI 实践、技术分享与问题解决社区}
-    footer: ${SITE_FOOTER:CodeBBS · Open-Source Tech & AI Community}
+    name: ${SITE_NAME:CodeBBS}
+    subtitle: ${SITE_SUBTITLE:Open-source AI & Engineering Community}
+    footer: ${SITE_FOOTER:CodeBBS · Open-Source AI & Tech Community}
     github-repo: ${SITE_GITHUB_REPO:https://github.com/whoamizq/codebbs}
-  wechat:
-    enabled: ${WECHAT_ENABLED:true}
-    title: ${WECHAT_TITLE:交流与引流 · 联系作者}
-    description: ${WECHAT_DESCRIPTION:扫码添加微信，一起交流 AI 实践与开发问题}
-    qrcode-url: ${WECHAT_QRCODE_URL:/images/wechat.jpg}
   github:
     client-id: ${GITHUB_CLIENT_ID:}
     client-secret: ${GITHUB_CLIENT_SECRET:}

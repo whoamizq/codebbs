@@ -18,13 +18,8 @@ spring:
 
 app:
   site:
-    name: CodeBBS 码谈
-    subtitle: AI 实践、技术分享与问题解决社区
-  wechat:
-    enabled: true
-    title: 联系作者 / 加入交流群
-    description: 扫码添加微信，交流 AI 工具与工程实践
-    qrcode-url: /images/wechat.jpg
+    name: CodeBBS
+    subtitle: Open-source AI & Engineering Community
   github:
     # Optional: configure to enable "Sign in with GitHub"
     client-id: your_github_client_id

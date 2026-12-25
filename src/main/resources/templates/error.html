@@ -1,7 +1,7 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org" lang="zh-CN">
+<html xmlns:th="http://www.thymeleaf.org" th:lang="${currentLang}">
 <head>
-    <title th:text="${'页面提示 - ' + siteConfig.name}">出错了</title>
+    <title th:text="${#messages.msg('error.title') + ' - ' + siteConfig.name}">Error</title>
     <th:block th:replace="~{import :: head}"></th:block>
 </head>
 <body>
@@ -12,9 +12,9 @@
         <div class="col-md-6">
             <div class="cb-card p-5 text-center">
                 <i class="bi bi-exclamation-triangle fs-1 d-block mb-3"></i>
-                <h5 class="fw-bold mb-2">遇到一点小问题</h5>
-                <p class="cb-muted small mb-4" th:text="${message != null ? message : '服务暂时繁忙，请稍后再试。'}">出错了</p>
-                <a th:href="@{/}" class="cb-btn-primary px-4">返回首页</a>
+                <h5 class="fw-bold mb-2" th:text="#{error.title}">Something went wrong</h5>
+                <p class="cb-muted small mb-4" th:text="${message != null ? message : #messages.msg('error.default')}">Error</p>
+                <a th:href="@{/}" class="cb-btn-primary px-4" th:text="#{error.back.home}">Back to Home</a>
             </div>
         </div>
     </div>

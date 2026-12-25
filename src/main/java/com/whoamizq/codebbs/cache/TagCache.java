@@ -10,7 +10,7 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
- * Curated tag catalog for Tech & AI sharing and Q&A community.
+ * International-friendly curated tag catalog for Tech & AI sharing community.
  */
 public class TagCache {
 
@@ -18,16 +18,16 @@ public class TagCache {
         List<TagDTO> tagDTOS = new ArrayList<>();
 
         TagDTO ai = new TagDTO();
-        ai.setCategoryName("AI 与大模型");
+        ai.setCategoryName("tag.cat.ai");
         ai.setTags(Arrays.asList(
-                "AI实践", "LLM", "Prompt", "Agent", "RAG", "MCP", "AI编程",
+                "AI", "AI实践", "LLM", "Prompt", "Agent", "RAG", "MCP", "Coding-AI",
                 "Cursor", "Claude", "ChatGPT", "Gemini", "DeepSeek",
-                "LangChain", "Dify", "Ollama", "工作流"
+                "LangChain", "Dify", "Ollama", "Workflow"
         ));
         tagDTOS.add(ai);
 
         TagDTO language = new TagDTO();
-        language.setCategoryName("开发语言");
+        language.setCategoryName("tag.cat.lang");
         language.setTags(Arrays.asList(
                 "Java", "Python", "Go", "TypeScript", "JavaScript", "Rust",
                 "C++", "C#", "Kotlin", "Swift", "SQL", "Shell", "HTML", "CSS"
@@ -35,7 +35,7 @@ public class TagCache {
         tagDTOS.add(language);
 
         TagDTO framework = new TagDTO();
-        framework.setCategoryName("框架与工程");
+        framework.setCategoryName("tag.cat.framework");
         framework.setTags(Arrays.asList(
                 "SpringBoot", "SpringCloud", "SpringAI", "MyBatis", "FastAPI",
                 "PyTorch", "Vue", "React", "Next.js", "Node.js", "Thymeleaf", "Bootstrap"
@@ -43,7 +43,7 @@ public class TagCache {
         tagDTOS.add(framework);
 
         TagDTO infra = new TagDTO();
-        infra.setCategoryName("云原生与数据库");
+        infra.setCategoryName("tag.cat.infra");
         infra.setTags(Arrays.asList(
                 "MySQL", "PostgreSQL", "Redis", "MongoDB", "Elasticsearch",
                 "Milvus", "Docker", "Kubernetes", "Linux", "Nginx", "MinIO", "S3"
@@ -51,10 +51,11 @@ public class TagCache {
         tagDTOS.add(infra);
 
         TagDTO tools = new TagDTO();
-        tools.setCategoryName("效率与排错");
+        tools.setCategoryName("tag.cat.tools");
         tools.setTags(Arrays.asList(
-                "经验分享", "踩坑记录", "架构设计", "性能优化", "开源项目",
-                "Git", "GitHub", "Maven", "IDEA", "VSCode", "问题求助"
+                "Best-Practice", "Debugging", "Architecture", "Performance", "OpenSource",
+                "Git", "GitHub", "Maven", "IDEA", "VSCode", "Q&A",
+                "经验分享", "踩坑记录", "问题求助"
         ));
         tagDTOS.add(tools);
 

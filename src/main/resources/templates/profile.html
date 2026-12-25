@@ -1,7 +1,7 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org" lang="zh-CN">
+<html xmlns:th="http://www.thymeleaf.org" th:lang="${currentLang}">
 <head>
-    <title th:text="${sectionName + ' - ' + siteConfig.name}">个人中心</title>
+    <title th:text="${#messages.msg('profile.title') + ' - ' + siteConfig.name}">Profile</title>
     <th:block th:replace="~{import :: head}"></th:block>
 </head>
 <body>
@@ -10,14 +10,20 @@
 <main class="container my-4">
     <div class="row g-4">
         <div class="col-lg-9">
-            <!-- My Posts / Bookmarks -->
             <div class="cb-card p-3 p-md-4" th:if="${section == 'questions' || section == 'bookmarks'}">
-                <h5 class="fw-bold pb-3 border-bottom mb-3" th:text="${sectionName}">我的发布</h5>
+                <h5 class="fw-bold pb-3 border-bottom mb-3"
+                    th:text="${section == 'questions' ? #messages.msg('profile.tab.questions') : #messages.msg('profile.tab.bookmarks')}">My Posts</h5>
 
                 <div class="cb-muted small text-center py-5" th:if="${#lists.isEmpty(pagination.data)}">
                     <i class="bi bi-inbox fs-2 d-block mb-2"></i>
-                    <span th:if="${section == 'questions'}">你还没有发布过内容，<a th:href="@{/publish}">去写一篇</a>吧。</span>
-                    <span th:if="${section == 'bookmarks'}">还没有收藏任何文章，去<a th:href="@{/}">首页逛逛</a>吧。</span>
+                    <span th:if="${section == 'questions'}">
+                        <span th:text="#{profile.empty.questions}">No posts yet.</span>
+                        <a th:href="@{/publish}" class="ms-1" th:text="#{profile.empty.questions.cta}">Write one</a>
+                    </span>
+                    <span th:if="${section == 'bookmarks'}">
+                        <span th:text="#{profile.empty.bookmarks}">No bookmarks yet.</span>
+                        <a th:href="@{/}" class="ms-1" th:text="#{profile.empty.bookmarks.cta}">Explore</a>
+                    </span>
                 </div>
 
                 <div class="py-3 border-bottom d-flex justify-content-between align-items-start gap-3"
@@ -25,9 +31,9 @@
                     <div>
                         <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
                             <span class="cb-cat-badge" th:classappend="${question.categoryEnum.cssClass}"
-                                  th:text="${question.categoryEnum.label}">分类</span>
+                                  th:text="${#messages.msg(question.categoryEnum.messageKey)}">Category</span>
                             <a class="cb-post-title" th:href="@{'/question/' + ${question.id}}"
-                               th:text="${question.title}">标题</a>
+                               th:text="${question.title}">Title</a>
                         </div>
                         <div class="cb-muted small cb-mono d-flex flex-wrap gap-3">
                             <span><i class="bi bi-hand-thumbs-up me-1"></i><span th:text="${question.likeCount}">0</span></span>
@@ -38,7 +44,7 @@
                     </div>
                     <a th:if="${section == 'questions' && session.user != null && session.user.id == question.creator}"
                        th:href="@{'/publish/' + ${question.id}}"
-                       class="cb-btn-ghost py-1 px-2 flex-shrink-0">编辑</a>
+                       class="cb-btn-ghost py-1 px-2 flex-shrink-0" th:text="#{detail.edit}">Edit</a>
                 </div>
 
                 <nav aria-label="Page navigation" class="mt-4" th:if="${pagination.totalPage > 1}">
@@ -63,51 +69,28 @@
                 </nav>
             </div>
 
-            <!-- Notifications -->
             <div class="cb-card p-3 p-md-4" th:if="${section == 'replies'}">
-                <h5 class="fw-bold pb-3 border-bottom mb-3">最新回复</h5>
-                <div class="cb-muted small text-center py-5" th:if="${#lists.isEmpty(pagination.data)}">
-                    暂无回复通知。
+                <h5 class="fw-bold pb-3 border-bottom mb-3" th:text="#{profile.tab.replies}">Notifications</h5>
+                <div class="cb-muted small text-center py-5" th:if="${#lists.isEmpty(pagination.data)}" th:text="#{profile.empty.replies}">
+                    No notifications yet.
                 </div>
                 <div class="py-3 border-bottom d-flex justify-content-between align-items-center gap-2"
                      th:each="notification : ${pagination.data}">
                     <div class="small">
-                        <span class="fw-semibold" th:text="${notification.notifierName}">用户</span>
-                        <span class="cb-muted mx-1" th:text="${notification.typeName}">回复了</span>
+                        <span class="fw-semibold" th:text="${notification.notifierName}">User</span>
+                        <span class="cb-muted mx-1" th:text="${notification.typeName}">replied</span>
                         <a class="fw-semibold text-decoration-none"
                            th:href="@{'/notification/' + ${notification.id}}"
-                           th:text="${notification.outerTitle}">标题</a>
+                           th:text="${notification.outerTitle}">Title</a>
                     </div>
-                    <span class="badge bg-danger" th:if="${notification.status == 0}">未读</span>
-                    <span class="cb-tag" th:if="${notification.status != 0}">已读</span>
+                    <span class="badge bg-danger" th:if="${notification.status == 0}" th:text="#{profile.unread}">Unread</span>
+                    <span class="cb-tag" th:if="${notification.status != 0}" th:text="#{profile.read}">Read</span>
                 </div>
-
-                <nav aria-label="Page navigation" class="mt-4" th:if="${pagination.totalPage > 1}">
-                    <ul class="pagination pagination-sm justify-content-center mb-0">
-                        <li class="page-item" th:if="${pagination.showFirstPage}">
-                            <a class="page-link" th:href="@{'/profile/replies'(page=1)}">&laquo;</a>
-                        </li>
-                        <li class="page-item" th:if="${pagination.showPrevious}">
-                            <a class="page-link" th:href="@{'/profile/replies'(page=${pagination.page - 1})}">&lsaquo;</a>
-                        </li>
-                        <li class="page-item" th:each="p : ${pagination.pages}"
-                            th:classappend="${pagination.page == p} ? 'active'">
-                            <a class="page-link" th:href="@{'/profile/replies'(page=${p})}" th:text="${p}">1</a>
-                        </li>
-                        <li class="page-item" th:if="${pagination.showNext}">
-                            <a class="page-link" th:href="@{'/profile/replies'(page=${pagination.page + 1})}">&rsaquo;</a>
-                        </li>
-                        <li class="page-item" th:if="${pagination.showEndPage}">
-                            <a class="page-link" th:href="@{'/profile/replies'(page=${pagination.totalPage})}">&raquo;</a>
-                        </li>
-                    </ul>
-                </nav>
             </div>
 
-            <!-- Profile Settings & Change Password -->
             <div class="d-flex flex-column gap-4" th:if="${section == 'settings'}">
                 <div class="cb-card p-3 p-md-4">
-                    <h5 class="fw-bold pb-3 border-bottom mb-3">个人资料</h5>
+                    <h5 class="fw-bold pb-3 border-bottom mb-3" th:text="#{profile.info.title}">Public Profile</h5>
                     <div class="alert alert-success py-2 small" th:if="${profileSuccess != null}" th:text="${profileSuccess}"></div>
                     <div class="alert alert-danger py-2 small" th:if="${profileError != null}" th:text="${profileError}"></div>
 
@@ -119,64 +102,65 @@
                                  alt="avatar"/>
                             <div>
                                 <div class="fw-semibold mb-1 d-flex align-items-center gap-2">
-                                    <span th:text="${profileUser.name}">昵称</span>
-                                    <span class="cb-badge-admin" th:if="${profileUser.admin}"><i class="bi bi-award-fill"></i>ADMIN</span>
+                                    <span th:text="${profileUser.name}">Name</span>
+                                    <span class="cb-badge-admin" th:if="${profileUser.admin}"><i class="bi bi-award-fill"></i><span th:text="#{badge.admin}">ADMIN</span></span>
                                 </div>
                                 <div class="cb-muted small mb-2" th:if="${profileUser.username != null}">
-                                    登录账号：<span class="cb-mono" th:text="${profileUser.username}"></span>
+                                    <span th:text="#{profile.account}">Username</span>:
+                                    <span class="cb-mono" th:text="${profileUser.username}"></span>
                                 </div>
                                 <input type="file" name="avatarFile" accept="image/*" class="form-control form-control-sm" style="max-width: 260px;"/>
-                                <div class="cb-muted" style="font-size: 0.74rem;">支持 jpg/png/gif/webp，最大 5MB</div>
+                                <div class="cb-muted" style="font-size: 0.74rem;" th:text="#{profile.avatar.hint}"></div>
                             </div>
                         </div>
 
                         <div class="row g-3">
                             <div class="col-md-6">
-                                <label for="profile-name" class="form-label small fw-semibold">昵称</label>
+                                <label for="profile-name" class="form-label small fw-semibold" th:text="#{profile.nickname}">Display Name</label>
                                 <input type="text" class="form-control" id="profile-name" name="name"
                                        th:value="${profileUser.name}" required maxlength="50"/>
                             </div>
                             <div class="col-md-6">
-                                <label for="profile-email" class="form-label small fw-semibold">绑定邮箱（用于找回密码）</label>
+                                <label for="profile-email" class="form-label small fw-semibold" th:text="#{profile.email}">Email</label>
                                 <input type="email" class="form-control" id="profile-email" name="email"
                                        th:value="${profileUser.email}" placeholder="you@example.com"/>
                             </div>
                             <div class="col-12">
-                                <label for="profile-bio" class="form-label small fw-semibold">个人简介</label>
+                                <label for="profile-bio" class="form-label small fw-semibold" th:text="#{profile.bio}">Bio</label>
                                 <textarea class="form-control" id="profile-bio" name="bio" rows="3" maxlength="256"
-                                          placeholder="介绍一下你的技术栈、关注的 AI 方向..."
+                                          th:placeholder="#{profile.bio.placeholder}"
                                           th:text="${profileUser.bio}"></textarea>
                             </div>
                         </div>
 
                         <div class="text-end mt-3">
-                            <button type="submit" class="cb-btn-brand px-4">保存资料</button>
+                            <button type="submit" class="cb-btn-brand px-4" th:text="#{profile.save}">Save Profile</button>
                         </div>
                     </form>
                 </div>
 
                 <div class="cb-card p-3 p-md-4">
-                    <h5 class="fw-bold pb-3 border-bottom mb-3">修改密码</h5>
+                    <h5 class="fw-bold pb-3 border-bottom mb-3" th:text="#{profile.password.title}">Change Password</h5>
                     <div class="alert alert-success py-2 small" th:if="${passwordSuccess != null}" th:text="${passwordSuccess}"></div>
                     <div class="alert alert-danger py-2 small" th:if="${passwordError != null}" th:text="${passwordError}"></div>
 
                     <form th:action="@{/profile/settings/password}" method="post">
                         <div class="row g-3">
                             <div class="col-md-4" th:if="${profileUser.passwordHash != null}">
-                                <label for="oldPassword" class="form-label small fw-semibold">当前密码</label>
+                                <label for="oldPassword" class="form-label small fw-semibold" th:text="#{profile.password.old}">Current Password</label>
                                 <input type="password" class="form-control" id="oldPassword" name="oldPassword" required/>
                             </div>
                             <div class="col-md-4">
-                                <label for="newPassword" class="form-label small fw-semibold">新密码（至少 6 位）</label>
+                                <label for="newPassword" class="form-label small fw-semibold" th:text="#{profile.password.new}">New Password</label>
                                 <input type="password" class="form-control" id="newPassword" name="newPassword" required minlength="6"/>
                             </div>
                             <div class="col-md-4">
-                                <label for="confirmPassword" class="form-label small fw-semibold">确认新密码</label>
+                                <label for="confirmPassword" class="form-label small fw-semibold" th:text="#{profile.password.confirm}">Confirm</label>
                                 <input type="password" class="form-control" id="confirmPassword" name="confirmPassword" required minlength="6"/>
                             </div>
                         </div>
                         <div class="text-end mt-3">
-                            <button type="submit" class="cb-btn-primary px-4">更新密码</button>
+                            <button type="submit" class="cb-btn-primary px-4" th:text="#{profile.password.submit}">Update Password</button>
                         </div>
                     </form>
                 </div>
@@ -188,17 +172,17 @@
                 <a th:href="@{/profile/questions}"
                    class="list-group-item list-group-item-action"
                    th:classappend="${section == 'questions'} ? 'active'">
-                    <i class="bi bi-file-text me-2"></i>我的发布
+                    <i class="bi bi-file-text me-2"></i><span th:text="#{profile.tab.questions}">My Posts</span>
                 </a>
                 <a th:href="@{/profile/bookmarks}"
                    class="list-group-item list-group-item-action"
                    th:classappend="${section == 'bookmarks'} ? 'active'">
-                    <i class="bi bi-bookmark me-2"></i>我的收藏
+                    <i class="bi bi-bookmark me-2"></i><span th:text="#{profile.tab.bookmarks}">Bookmarks</span>
                 </a>
                 <a th:href="@{/profile/replies}"
                    class="list-group-item list-group-item-action d-flex justify-content-between align-items-center"
                    th:classappend="${section == 'replies'} ? 'active'">
-                    <span><i class="bi bi-bell me-2"></i>最新回复</span>
+                    <span><i class="bi bi-bell me-2"></i><span th:text="#{profile.tab.replies}">Notifications</span></span>
                     <span class="badge bg-danger rounded-pill cb-mono"
                           th:if="${session.unreadCount != null && session.unreadCount > 0}"
                           th:text="${session.unreadCount}">0</span>
@@ -206,10 +190,10 @@
                 <a th:href="@{/profile/settings}"
                    class="list-group-item list-group-item-action"
                    th:classappend="${section == 'settings'} ? 'active'">
-                    <i class="bi bi-gear me-2"></i>资料与安全设置
+                    <i class="bi bi-gear me-2"></i><span th:text="#{profile.tab.settings}">Settings</span>
                 </a>
             </div>
-            <div th:replace="~{wechat :: wechat}"></div>
+            <div th:replace="~{sidebar :: community}"></div>
         </aside>
     </div>
 </main>

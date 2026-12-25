@@ -1,15 +1,17 @@
 <div align="center">
   <img src="src/main/resources/static/images/logo.png" alt="CodeBBS Logo" width="96" height="96" />
 
-  <h1>CodeBBS 码谈</h1>
+  <h1>CodeBBS</h1>
 
   <p>
-    <strong>一个轻量、高质感、单 JAR 部署的开源 AI 实践、技术分享与问题解决社区</strong>
+    <strong>An Open-Source, Bilingual (EN / 中文), Single-JAR AI &amp; Engineering Community</strong><br/>
+    <sub>轻量、高质感、支持中英双语切换与单 JAR 部署的开源 AI 实践与技术分享社区</sub>
   </p>
 
   <p>
     <img src="https://img.shields.io/badge/Java-17%20LTS-0f172a?style=flat-square&logo=openjdk&logoColor=white" alt="Java 17" />
     <img src="https://img.shields.io/badge/Spring%20Boot-3.4.5-4f46e5?style=flat-square&logo=springboot&logoColor=white" alt="Spring Boot 3.4" />
+    <img src="https://img.shields.io/badge/i18n-EN%20%7C%20%E4%B8%AD%E6%96%87-059669?style=flat-square" alt="Bilingual EN/ZH" />
     <img src="https://img.shields.io/badge/MySQL-8.0%20LONGBLOB-0284c7?style=flat-square&logo=mysql&logoColor=white" alt="MySQL 8" />
     <img src="https://img.shields.io/badge/Redis-7.x-dc2626?style=flat-square&logo=redis&logoColor=white" alt="Redis" />
     <img src="https://img.shields.io/badge/License-MIT-10b981?style=flat-square" alt="MIT License" />
@@ -18,45 +20,34 @@
 
 ---
 
-## 界面展示
+## 界面展示 · UI Showcase
 
-### 首页 · 浅色 / 深色模式（默认跟随系统自动适配，支持顶栏一键切换）
+### 首页 · 中/英文国际化 + 浅色/深色自动适配（顶栏一键切换）
 
-| 浅色模式（Light Mode） | 深色模式（Dark Mode） |
+| 中文 · 浅色模式（Light Mode） | English · Dark Mode（国际站深色） |
 | :---: | :---: |
-| ![首页浅色模式](doc/screenshots/home-light.png) | ![首页深色模式](doc/screenshots/home-dark.png) |
+| ![首页中文浅色模式](doc/screenshots/home-light.png) | ![首页英文深色模式](doc/screenshots/home-dark.png) |
 
-### 文章详情（语法高亮 + 一键复制 + 自动目录 TOC）与 Markdown 创作编辑器
+### 文章详情（代码高亮 + 一键复制 + 自动目录 TOC）与 Markdown 编辑器
 
-| 文章详情与自动目录（深色模式） | Markdown 编辑器与分类标签 |
+| 文章详情与自动目录（Dark Mode） | Markdown 创作编辑器 |
 | :---: | :---: |
 | ![文章详情页](doc/screenshots/detail-dark.png) | ![发布编辑器页](doc/screenshots/publish-light.png) |
 
 ---
 
-## 核心特性
+## 核心特性 · Key Features
 
-### 视觉与阅读体验
-- **现代 AI 社区质感风 + 三态主题**：黑白高对比基调 + 柔和微彩语义分类点缀 + 网格流光 Hero + 实时社区 KPI 数据条；默认**跟随系统**自动适配浅色/深色主题，支持顶栏一键切换（浅色 / 深色 / 自动）与 `/` 快捷键聚焦搜索。
-- **富信息卡片与榜单**：首页展示分类微彩徽章、置顶/精华标识、2 行正文摘要与互动数据；侧边栏内置 **热门精选 Top 5**、热门标签云与可配置的微信二维码引流卡片（深色模式下自动白底衬框，确保可扫）。
-- **Markdown 创作与阅读增强**：内置工具栏、实时预览、按钮传图与 `Ctrl+V` 截图直贴；阅读页内置 **自动生成右侧文章目录（TOC）**、**代码块语法高亮 + 一键复制按钮** 与 `marked` + `DOMPurify` 安全渲染防 XSS。
-
-### 账号安全与社区治理
-- **开箱即用的默认管理员**：首次启动自动初始化管理员账号（默认 `admin` / `admin123456`，可通过环境变量配置，登录后请及时修改密码）。
-- **完整账号闭环**：支持本地注册/登录（BCrypt）、**个人资料编辑与头像上传**（`/profile/settings`）、**修改密码**、**找回/重置密码**（`/forgot-password`，15 分钟一次性令牌）以及可选的 **GitHub OAuth** 登录。
-- **内容治理与轻量管理后台**：支持 6 大分类（AI 实践 / Prompt 分享 / 技术问答 / 踩坑排错 / 工具资源 / 综合分享），管理员可在 `/admin` 或帖子详情页一键 **置顶、加精、删帖、调整成员角色与重置用户密码**。
-- **互动体系**：支持文章赞同、文章收藏（个人中心「我的收藏」）、多级评论、未读站内通知，以及基于 Redis 的评论点赞（防刷赞 + 定时持久化落库 MySQL）。
-
-### 极简运维与存储
-- **单 JAR 一键部署**：Thymeleaf + WebJars 内嵌全部前端资源，无需独立前端构建和外部 CDN，默认监听端口 `18181`。
-- **三合一可插拔文件存储**：
-  - **MySQL 二进制存储（默认 `mysql`）**：存入 `file_storage` 表（`data LONGBLOB NOT NULL COMMENT '图片二进制'`），通过 `GET /files/{id}` 强缓存读取，单 JAR 迁移无需挂载磁盘卷。
-  - **本地目录（`local`）**：存入 `./uploads` 并映射 `/uploads/**`。
-  - **S3 兼容对象存储（`s3`）**：支持 MinIO、AWS S3、阿里云 OSS、腾讯云 COS、Cloudflare R2。
+- **国际站中/英双语（i18n）**：基于 Spring `CookieLocaleResolver` + `LocaleChangeInterceptor`，首次访问自动识别浏览器语言（中文环境展示中文，海外环境默认英文），顶栏一键切换 **EN / 中文** 并持久化。
+- **现代 AI 社区质感风 + 三态主题**：黑白高对比基调 + 柔和微彩语义分类点缀 + 网格流光 Hero + 实时社区 KPI 数据条；默认**跟随系统**自动适配浅色/深色主题，支持顶栏切换与 `/` 快捷键聚焦搜索。
+- **活跃贡献者与精选榜单**：内置 **热门精选 Top 5**、**活跃贡献者榜（Top Contributors）**、开源社区速览卡片以及管理员专属黑金头像/曜金徽标。
+- **Markdown 创作与阅读增强**：内置工具栏、实时预览、按钮传图与 `Ctrl+V` 截图直贴；阅读页内置 **自动生成右侧文章目录（TOC）**、**代码块语法高亮 + 一键复制** 与 `marked` + `DOMPurify` 安全防 XSS 渲染。
+- **完整账号闭环与管理后台**：首次启动自动初始化默认管理员（`admin` / `admin123456`），支持本地注册/登录（BCrypt）、个人资料与头像上传（`/profile/settings`）、修改密码、找回密码（15 分钟一次性令牌）、可选 GitHub OAuth，以及管理员后台 `/admin`（置顶、加精、删帖、角色管理、重置用户密码）。
+- **单 JAR 一键部署 + 三合一可插拔存储**：默认端口 `18181`，Thymeleaf + WebJars 全内嵌无外部 CDN 依赖；支持 **MySQL `LONGBLOB`（默认 `mysql`）**、**本地目录（`local`）** 与 **S3 / MinIO / OSS / R2（`s3`）**。
 
 ---
 
-## 快速开始
+## 快速开始 · Quick Start
 
 ### 1. 启动 MySQL 和 Redis
 
@@ -78,8 +69,8 @@ docker compose up -d
 .\mvnw.cmd spring-boot:run
 ```
 
-首次启动会自动通过 Flyway 执行 `V1`–`V3` 数据库迁移并初始化默认管理员账号：
-- 访问地址：`http://localhost:18181`
+首次启动会自动通过 Flyway 执行 `V1`–`V3` 建表并初始化默认管理员账号：
+- 访问地址：`http://localhost:18181`（切换语言可点击顶栏 `EN / 中文`，或直接访问 `?lang=en` / `?lang=zh`）
 - 默认管理员：`admin` / `admin123456`（管理后台：`http://localhost:18181/admin`，**上线前请务必修改密码**）
 
 ### 3. 打包为单 JAR 部署
@@ -103,11 +94,10 @@ java -jar target/codebbs-1.0.0-SNAPSHOT.jar
 | `REDIS_HOST` / `REDIS_PORT` / `REDIS_PASSWORD` | `localhost` / `6379` / 空 | Redis 连接信息 |
 | `ADMIN_INIT_ENABLED` | `true` | 是否在首次启动自动创建默认管理员 |
 | `ADMIN_USERNAME` / `ADMIN_PASSWORD` | `admin` / `admin123456` | 默认管理员用户名与初始密码（生产务必覆盖） |
-| `ADMIN_NAME` / `ADMIN_EMAIL` | `社区管理员` / `admin@codebbs.local` | 默认管理员昵称与绑定邮箱 |
-| `AUTH_EXPOSE_RESET_LINK` | `false` | 调试开关：是否在页面直接回显找回密码链接（生产保持 `false`，服务端日志始终可见） |
-| `SITE_NAME` / `SITE_SUBTITLE` | `CodeBBS 码谈` | 站点名称与副标题 |
-| `WECHAT_ENABLED` / `WECHAT_QRCODE_URL` | `true` / `/images/wechat.jpg` | 侧边栏微信二维码引流卡片开关与图片路径 |
-| `GITHUB_CLIENT_ID` / `GITHUB_CLIENT_SECRET` | 空（不开启） | 配置后登录页自动展示「使用 GitHub 登录」 |
+| `ADMIN_NAME` / `ADMIN_EMAIL` | `Community Admin` / `admin@codebbs.local` | 默认管理员昵称与绑定邮箱 |
+| `AUTH_EXPOSE_RESET_LINK` | `false` | 调试开关：是否在页面直接回显找回密码链接（生产保持 `false`） |
+| `SITE_NAME` / `SITE_SUBTITLE` | `CodeBBS` | 站点名称与副标题 |
+| `GITHUB_CLIENT_ID` / `GITHUB_CLIENT_SECRET` | 空（不开启） | 配置后登录页自动展示「Continue with GitHub」 |
 | `GITHUB_REDIRECT_URI` | `http://localhost:18181/callback` | GitHub OAuth 回调地址 |
 | `STORAGE_TYPE` | `mysql` | 存储模式：`mysql`（默认 LONGBLOB）、`local`（本地目录）、`s3`（S3/MinIO） |
 | `STORAGE_MYSQL_URL_PREFIX` | `/files` | MySQL 存储图片访问路径前缀 |
@@ -118,12 +108,24 @@ java -jar target/codebbs-1.0.0-SNAPSHOT.jar
 
 ---
 
-## 项目文档与迭代工单
+## 项目文档与工单
 
 - [升级与迭代工单看板（已完成 & 待做 Backlog）](doc/upgrade-tickets.md)
 - [现状分析报告](doc/project-audit.md)
 - [升级与开源重构路线图](doc/upgrade-roadmap.md)
 - [移除、替换与修复明细清单](doc/cleanup-checklist.md)
+
+## 联系作者 · Contact
+
+欢迎通过 [GitHub Issues](https://github.com/whoamizq/codebbs/issues) 提建议或交流；如需微信交流，可点击展开或直接跳转到 [微信二维码页面](doc/images/wechat.jpg)：
+
+<details>
+  <summary>💬 点击展开作者微信二维码（Click to view WeChat QR）</summary>
+  <br/>
+  <a href="doc/images/wechat.jpg" title="点击查看大图扫码">
+    <img src="doc/images/wechat.jpg" alt="Author WeChat QR" width="140" />
+  </a>
+</details>
 
 ## 开源协议
 

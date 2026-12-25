@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+<!-- Reusable Open-Source Community Spotlight Card (replaces old WeChat sidebar slot) -->
+<div th:fragment="community" class="cb-card cb-wechat-card p-3 mb-3">
+    <div class="fw-semibold small mb-2 d-flex align-items-center gap-2 pt-1">
+        <i class="bi bi-globe2 text-primary"></i>
+        <span th:text="#{sidebar.community.title}">Open-Source Community</span>
+    </div>
+    <p class="cb-muted small mb-3" style="line-height: 1.55;" th:text="#{sidebar.community.desc}">
+        Built with Java 17 &amp; Spring Boot 3. Bilingual UI and single-JAR deployment.
+    </p>
+    <div class="d-grid gap-2">
+        <a th:if="${siteConfig.githubRepo != null && !#strings.isEmpty(siteConfig.githubRepo)}"
+           th:href="${siteConfig.githubRepo}" target="_blank" rel="noopener noreferrer"
+           class="cb-btn-ghost py-1 small">
+            <i class="bi bi-github"></i>
+            <span th:text="#{sidebar.community.github}">Star on GitHub</span>
+        </a>
+        <a th:href="${session.user != null ? '/publish' : '/login'}" class="cb-btn-brand py-1 small">
+            <i class="bi bi-pencil-square"></i>
+            <span th:text="#{sidebar.community.write}">Start Writing</span>
+        </a>
+    </div>
+</div>
+</body>
+</html>

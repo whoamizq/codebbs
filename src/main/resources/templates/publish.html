@@ -1,7 +1,7 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org" lang="zh-CN">
+<html xmlns:th="http://www.thymeleaf.org" th:lang="${currentLang}">
 <head>
-    <title th:text="${'发布分享 / 提问 - ' + siteConfig.name}">发布内容</title>
+    <title th:text="${(id != null ? #messages.msg('publish.title.edit') : #messages.msg('publish.title.new')) + ' - ' + siteConfig.name}">Publish</title>
     <th:block th:replace="~{import :: head}"></th:block>
     <th:block th:replace="~{import :: markdown}"></th:block>
 </head>
@@ -13,7 +13,7 @@
         <div class="col-lg-9">
             <div class="cb-card p-3 p-md-4">
                 <h5 class="fw-bold mb-3" style="letter-spacing: -0.02em;"
-                    th:text="${id != null ? '编辑内容' : '发布技术分享 / 提问'}">发布内容</h5>
+                    th:text="${id != null ? #messages.msg('publish.title.edit') : #messages.msg('publish.title.new')}">Publish</h5>
 
                 <div class="alert alert-danger py-2 small" th:if="${error != null}" th:text="${error}"></div>
 
@@ -22,54 +22,54 @@
 
                     <div class="row g-3 mb-3">
                         <div class="col-md-4">
-                            <label for="category" class="form-label small fw-semibold">内容分类</label>
+                            <label for="category" class="form-label small fw-semibold" th:text="#{publish.category}">Category</label>
                             <select class="form-select" id="category" name="category">
                                 <option th:each="cat : ${allCategories}"
                                         th:value="${cat.code}"
-                                        th:text="${cat.label}"
-                                        th:selected="${category == cat.code}">AI 实践</option>
+                                        th:text="${#messages.msg(cat.messageKey)}"
+                                        th:selected="${category == cat.code}">AI</option>
                             </select>
                         </div>
                         <div class="col-md-8">
-                            <label for="title" class="form-label small fw-semibold">标题</label>
+                            <label for="title" class="form-label small fw-semibold" th:text="#{publish.post.title}">Title</label>
                             <input type="text" class="form-control" id="title" name="title"
                                    th:value="${title}" maxlength="120" autocomplete="off"
-                                   placeholder="一句话概括你的 AI 实践、Prompt 经验或遇到的问题..."/>
+                                   th:placeholder="#{publish.post.title.placeholder}"/>
                         </div>
                     </div>
 
                     <div class="mb-3">
                         <div class="d-flex justify-content-between align-items-center mb-1">
-                            <label for="description" class="form-label small fw-semibold mb-0">正文（Markdown，支持按钮传图与 Ctrl+V 直接粘贴截图）</label>
+                            <label for="description" class="form-label small fw-semibold mb-0" th:text="#{publish.body}">Content</label>
                             <span id="editor-upload-status" class="small cb-mono cb-muted"></span>
                         </div>
                         <div class="cb-editor-toolbar d-flex flex-wrap gap-1 align-items-center">
-                            <button type="button" class="cb-btn-ghost py-1 px-2" data-md-action="heading" title="标题">H</button>
-                            <button type="button" class="cb-btn-ghost py-1 px-2" data-md-action="bold" title="加粗"><i class="bi bi-type-bold"></i></button>
-                            <button type="button" class="cb-btn-ghost py-1 px-2" data-md-action="italic" title="斜体"><i class="bi bi-type-italic"></i></button>
-                            <button type="button" class="cb-btn-ghost py-1 px-2" data-md-action="code" title="代码块"><i class="bi bi-code-slash"></i></button>
-                            <button type="button" class="cb-btn-ghost py-1 px-2" data-md-action="quote" title="引用"><i class="bi bi-quote"></i></button>
-                            <button type="button" class="cb-btn-ghost py-1 px-2" data-md-action="list" title="列表"><i class="bi bi-list-ul"></i></button>
-                            <button type="button" class="cb-btn-ghost py-1 px-2" data-md-action="link" title="链接"><i class="bi bi-link-45deg"></i></button>
-                            <button type="button" class="cb-btn-ghost py-1 px-2" id="btn-upload-image" title="上传图片">
-                                <i class="bi bi-image"></i><span>传图</span>
+                            <button type="button" class="cb-btn-ghost py-1 px-2" data-md-action="heading" title="Heading">H</button>
+                            <button type="button" class="cb-btn-ghost py-1 px-2" data-md-action="bold" title="Bold"><i class="bi bi-type-bold"></i></button>
+                            <button type="button" class="cb-btn-ghost py-1 px-2" data-md-action="italic" title="Italic"><i class="bi bi-type-italic"></i></button>
+                            <button type="button" class="cb-btn-ghost py-1 px-2" data-md-action="code" title="Code"><i class="bi bi-code-slash"></i></button>
+                            <button type="button" class="cb-btn-ghost py-1 px-2" data-md-action="quote" title="Quote"><i class="bi bi-quote"></i></button>
+                            <button type="button" class="cb-btn-ghost py-1 px-2" data-md-action="list" title="List"><i class="bi bi-list-ul"></i></button>
+                            <button type="button" class="cb-btn-ghost py-1 px-2" data-md-action="link" title="Link"><i class="bi bi-link-45deg"></i></button>
+                            <button type="button" class="cb-btn-ghost py-1 px-2" id="btn-upload-image">
+                                <i class="bi bi-image"></i><span th:text="#{publish.upload.image}">Image</span>
                             </button>
                             <input type="file" id="editor-image-input" accept="image/*" class="d-none"/>
                             <button type="button" class="cb-btn-ghost py-1 px-2 ms-auto" id="btn-toggle-preview">
-                                <i class="bi bi-eye"></i><span>预览</span>
+                                <i class="bi bi-eye"></i><span th:text="#{publish.preview}">Preview</span>
                             </button>
                         </div>
                         <textarea class="form-control cb-editor-textarea" id="description" name="description" rows="14"
-                                  placeholder="使用 ## 小标题可自动在文章右侧生成目录大纲..."
+                                  th:placeholder="#{publish.body.placeholder}"
                                   th:text="${description}"></textarea>
                         <div id="editor-preview" class="cb-editor-preview markdown-body d-none"></div>
                     </div>
 
                     <div class="mb-4">
-                        <label for="tag" class="form-label small fw-semibold">标签（点击下方分类快速添加，多个用逗号分隔）</label>
+                        <label for="tag" class="form-label small fw-semibold" th:text="#{publish.tags}">Tags</label>
                         <input type="text" class="form-control" id="tag" name="tag"
                                th:value="${tag}" autocomplete="off"
-                               placeholder="例如：AI实践,Prompt,SpringBoot"
+                               th:placeholder="#{publish.tags.placeholder}"
                                onclick="showSelectTag()"/>
 
                         <div id="select-tag" class="cb-card-subtle p-3 mt-2">
@@ -79,7 +79,7 @@
                                             th:classappend="${stat.first} ? 'active'"
                                             data-bs-toggle="tab"
                                             th:data-bs-target="${'#tag-cat-' + stat.index}"
-                                            th:text="${cat.categoryName}">分类</button>
+                                            th:text="${#messages.msg(cat.categoryName)}">Category</button>
                                 </li>
                             </ul>
                             <div class="tab-content pt-1">
@@ -98,9 +98,9 @@
                     </div>
 
                     <div class="d-flex justify-content-end gap-2">
-                        <a th:href="@{/}" class="cb-btn-ghost">取消</a>
+                        <a th:href="@{/}" class="cb-btn-ghost" th:text="#{publish.cancel}">Cancel</a>
                         <button type="submit" class="cb-btn-brand px-4">
-                            <i class="bi bi-send"></i><span>发布</span>
+                            <i class="bi bi-send"></i><span th:text="#{publish.submit}">Publish</span>
                         </button>
                     </div>
                 </form>
@@ -109,16 +109,16 @@
 
         <aside class="col-lg-3">
             <div class="cb-card p-3 mb-3">
-                <div class="fw-semibold small mb-2">创作指南</div>
+                <div class="fw-semibold small mb-2" th:text="#{publish.guide.title}">Writing Guide</div>
                 <ul class="small cb-text-secondary ps-3 mb-0">
-                    <li class="mb-2"><strong>选好分类</strong>：AI 实践、Prompt、排错各有不同微彩徽章，更易被发现。</li>
-                    <li class="mb-2"><strong>自动目录</strong>：正文中使用 `##` / `###` 标题会在详情页自动生成右侧 TOC。</li>
-                    <li class="mb-2"><strong>截图直贴</strong>：支持「传图」或在编辑框直接 Ctrl+V 粘贴截图。</li>
-                    <li><strong>代码块高亮</strong>：用三个反引号标明语言，读者可一键复制代码。</li>
+                    <li class="mb-2" th:text="#{publish.guide.1}"></li>
+                    <li class="mb-2" th:text="#{publish.guide.2}"></li>
+                    <li class="mb-2" th:text="#{publish.guide.3}"></li>
+                    <li th:text="#{publish.guide.4}"></li>
                 </ul>
             </div>
 
-            <div th:replace="~{wechat :: wechat}"></div>
+            <div th:replace="~{sidebar :: community}"></div>
         </aside>
     </div>
 </main>

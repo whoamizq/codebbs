@@ -2,13 +2,15 @@ package com.whoamizq.codebbs.advice;
 
 import com.whoamizq.codebbs.config.AppProperties;
 import com.whoamizq.codebbs.enums.CategoryEnum;
+import org.springframework.context.i18n.LocaleContextHolder;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ModelAttribute;
 
 import java.util.List;
+import java.util.Locale;
 
 /**
- * Exposes safe site configuration and category definitions to all Thymeleaf views.
+ * Exposes safe site configuration, categories, and active language to all Thymeleaf views.
  */
 @ControllerAdvice
 public class GlobalViewAdvice {
@@ -24,11 +26,6 @@ public class GlobalViewAdvice {
         return appProperties.getSite();
     }
 
-    @ModelAttribute("wechatConfig")
-    public AppProperties.Wechat wechatConfig() {
-        return appProperties.getWechat();
-    }
-
     @ModelAttribute("githubLoginEnabled")
     public boolean githubLoginEnabled() {
         return appProperties.getGithub().isEnabled();
@@ -37,5 +34,11 @@ public class GlobalViewAdvice {
     @ModelAttribute("allCategories")
     public List<CategoryEnum> allCategories() {
         return CategoryEnum.all();
+    }
+
+    @ModelAttribute("currentLang")
+    public String currentLang() {
+        Locale locale = LocaleContextHolder.getLocale();
+        return "zh".equalsIgnoreCase(locale.getLanguage()) ? "zh" : "en";
     }
 }

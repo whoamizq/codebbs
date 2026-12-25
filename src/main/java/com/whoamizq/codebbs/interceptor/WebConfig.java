@@ -5,6 +5,7 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
 import org.springframework.web.servlet.config.annotation.ResourceHandlerRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
+import org.springframework.web.servlet.i18n.LocaleChangeInterceptor;
 
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -13,15 +14,23 @@ import java.nio.file.Paths;
 public class WebConfig implements WebMvcConfigurer {
 
     private final SessionInterceptor sessionInterceptor;
+    private final LocaleChangeInterceptor localeChangeInterceptor;
     private final AppProperties appProperties;
 
-    public WebConfig(SessionInterceptor sessionInterceptor, AppProperties appProperties) {
+    public WebConfig(SessionInterceptor sessionInterceptor,
+                     LocaleChangeInterceptor localeChangeInterceptor,
+                     AppProperties appProperties) {
         this.sessionInterceptor = sessionInterceptor;
+        this.localeChangeInterceptor = localeChangeInterceptor;
         this.appProperties = appProperties;
     }
 
     @Override
     public void addInterceptors(InterceptorRegistry registry) {
+        registry.addInterceptor(localeChangeInterceptor)
+                .addPathPatterns("/**")
+                .excludePathPatterns("/css/**", "/js/**", "/images/**", "/uploads/**", "/files/**", "/webjars/**");
+
         registry.addInterceptor(sessionInterceptor)
                 .addPathPatterns("/**")
                 .excludePathPatterns(

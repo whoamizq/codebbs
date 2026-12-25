@@ -174,4 +174,17 @@ class CodebbsApplicationTests {
         adminUser.setAvatarUrl("/files/custom.png");
         assertThat(adminUser.getEffectiveAvatarUrl()).isEqualTo("/files/custom.png");
     }
+
+    @Test
+    void i18nBundlesContainEnglishAndChineseMessages() {
+        var source = new org.springframework.context.support.ResourceBundleMessageSource();
+        source.setBasename("messages");
+        source.setDefaultEncoding("UTF-8");
+        source.setFallbackToSystemLocale(false);
+
+        assertThat(source.getMessage("nav.publish", null, java.util.Locale.ENGLISH)).isEqualTo("New Post");
+        assertThat(source.getMessage("nav.publish", null, java.util.Locale.SIMPLIFIED_CHINESE)).isEqualTo("发布");
+        assertThat(source.getMessage("sidebar.contributors", null, java.util.Locale.ENGLISH)).isEqualTo("Top Contributors");
+        assertThat(source.getMessage("sidebar.contributors", null, java.util.Locale.SIMPLIFIED_CHINESE)).isEqualTo("活跃贡献者");
+    }
 }

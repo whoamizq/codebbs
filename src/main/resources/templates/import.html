@@ -16,6 +16,28 @@
             } catch (e) {}
         })();
     </script>
+    <script th:inline="javascript">
+        window.CB_I18N = {
+            copy: /*[[#{js.copy}]]*/ 'Copy',
+            copied: /*[[#{js.copied}]]*/ 'Copied ✓',
+            copyFail: /*[[#{js.copy.fail}]]*/ 'Copy failed',
+            commentEmpty: /*[[#{js.comment.empty}]]*/ 'Reply content cannot be empty',
+            loginComment: /*[[#{js.login.required.comment}]]*/ 'Sign in required. Go to sign in?',
+            loginLike: /*[[#{js.login.required.like}]]*/ 'Sign in required. Go to sign in?',
+            loginBookmark: /*[[#{js.login.required.bookmark}]]*/ 'Sign in required. Go to sign in?',
+            deleteConfirm: /*[[#{js.delete.confirm}]]*/ 'Delete this post permanently?',
+            subLoading: /*[[#{js.sub.loading}]]*/ 'Loading...',
+            subEmpty: /*[[#{js.sub.empty}]]*/ 'No follow-up replies yet',
+            subFail: /*[[#{js.sub.fail}]]*/ 'Failed to load replies',
+            uploading: /*[[#{js.upload.ing}]]*/ 'Uploading...',
+            uploadOk: /*[[#{js.upload.ok}]]*/ 'Uploaded',
+            uploadFail: /*[[#{js.upload.fail}]]*/ 'Upload failed',
+            networkError: /*[[#{js.network.error}]]*/ 'Network request failed',
+            bookmark: /*[[#{detail.bookmark}]]*/ 'Bookmark',
+            bookmarked: /*[[#{detail.bookmarked}]]*/ 'Bookmarked',
+            anonymous: /*[[#{feed.anonymous}]]*/ 'Anonymous'
+        };
+    </script>
     <link rel="icon" th:href="@{/images/logo.png}" type="image/png"/>
     <link rel="stylesheet" th:href="@{/webjars/bootstrap/css/bootstrap.min.css}"/>
     <link rel="stylesheet" th:href="@{/webjars/bootstrap-icons/font/bootstrap-icons.min.css}"/>

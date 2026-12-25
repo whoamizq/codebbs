@@ -43,6 +43,7 @@ public class IndexController {
         model.addAttribute("tags", tags);
         model.addAttribute("sort", sort);
         model.addAttribute("hotQuestions", questionService.selectTopHot(5));
+        model.addAttribute("topContributors", questionService.selectTopContributors(5));
         model.addAttribute("stats", questionService.getCommunityStats());
         return "index";
     }

@@ -187,4 +187,12 @@
     <select id="countAllComments" resultType="long">
         select count(*) from comment
     </select>
+
+    <select id="selectTopContributors" resultType="com.whoamizq.codebbs.dto.ContributorDTO">
+        select creator as userId, count(*) as postCount
+        from question
+        group by creator
+        order by postCount desc, max(gmt_create) desc
+        limit #{limit}
+    </select>
 </mapper>

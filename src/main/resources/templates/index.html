@@ -1,7 +1,7 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org" lang="zh-CN">
+<html xmlns:th="http://www.thymeleaf.org" th:lang="${currentLang}">
 <head>
-    <title th:text="${siteConfig.name + ' - ' + siteConfig.subtitle}">CodeBBS</title>
+    <title th:text="${siteConfig.name + ' - ' + #messages.msg('site.tagline')}">CodeBBS</title>
     <th:block th:replace="~{import :: head}"></th:block>
 </head>
 <body>
@@ -14,19 +14,19 @@
             <div class="col-lg-7">
                 <div class="cb-hero-badge mb-2">
                     <i class="bi bi-stars"></i>
-                    <span>OPEN-SOURCE AI &amp; TECH COMMUNITY</span>
+                    <span th:text="#{site.hero.badge}">OPEN-SOURCE AI &amp; TECH COMMUNITY</span>
                 </div>
-                <h2 class="fw-bold mb-2" style="letter-spacing: -0.025em;" th:text="${siteConfig.name}">CodeBBS 码谈</h2>
-                <p class="cb-text-secondary mb-3" th:text="${siteConfig.subtitle}">AI 实践、技术分享与问题解决社区</p>
+                <h2 class="fw-bold mb-2" style="letter-spacing: -0.025em;" th:text="${siteConfig.name}">CodeBBS</h2>
+                <p class="cb-text-secondary mb-3" th:text="#{site.hero.desc}">AI Practice, Engineering Insights &amp; Problem Solving</p>
                 <div class="d-flex flex-wrap gap-2">
                     <a th:href="${session.user != null ? '/publish' : '/login'}" class="cb-btn-brand">
-                        <i class="bi bi-pencil-square"></i><span>发布分享 / 提问</span>
+                        <i class="bi bi-pencil-square"></i><span th:text="#{hero.cta.publish}">Write Post / Ask</span>
                     </a>
                     <a th:href="@{/(category='ai')}" class="cb-btn-ghost">
-                        <i class="bi bi-cpu"></i><span>探索 AI 实践</span>
+                        <i class="bi bi-cpu"></i><span th:text="#{hero.cta.explore.ai}">Explore AI Practice</span>
                     </a>
                     <a th:href="@{/(sort='featured')}" class="cb-btn-ghost">
-                        <i class="bi bi-award"></i><span>精选精华</span>
+                        <i class="bi bi-award"></i><span th:text="#{hero.cta.featured}">Featured Picks</span>
                     </a>
                 </div>
             </div>
@@ -34,19 +34,19 @@
                 <div class="cb-stat-grid">
                     <div class="cb-stat-card">
                         <div class="cb-stat-value" th:text="${stats.totalQuestions}">0</div>
-                        <div class="cb-stat-label">累计内容</div>
+                        <div class="cb-stat-label" th:text="#{stats.total.posts}">Total Posts</div>
                     </div>
                     <div class="cb-stat-card">
                         <div class="cb-stat-value" th:text="${stats.todayQuestions}">0</div>
-                        <div class="cb-stat-label">今日新增</div>
+                        <div class="cb-stat-label" th:text="#{stats.today.posts}">Today</div>
                     </div>
                     <div class="cb-stat-card">
                         <div class="cb-stat-value" th:text="${stats.totalComments}">0</div>
-                        <div class="cb-stat-label">讨论回复</div>
+                        <div class="cb-stat-label" th:text="#{stats.total.comments}">Replies</div>
                     </div>
                     <div class="cb-stat-card">
                         <div class="cb-stat-value" th:text="${stats.totalUsers}">0</div>
-                        <div class="cb-stat-label">社区成员</div>
+                        <div class="cb-stat-label" th:text="#{stats.total.users}">Members</div>
                     </div>
                 </div>
             </div>
@@ -58,28 +58,28 @@
         <div class="cb-cat-strip">
             <a class="cb-cat-chip" th:classappend="${category == null || category == ''} ? 'active'"
                th:href="@{/(sort=${sort},search=${search},tag=${tag})}">
-                <i class="bi bi-grid"></i><span>全部</span>
+                <i class="bi bi-grid"></i><span th:text="#{cat.all}">All</span>
             </a>
             <a class="cb-cat-chip"
                th:each="cat : ${allCategories}"
                th:classappend="${category == cat.code} ? 'active'"
                th:href="@{/(category=${cat.code},sort=${sort},search=${search},tag=${tag})}">
                 <i class="bi" th:classappend="${cat.icon}"></i>
-                <span th:text="${cat.label}">分类</span>
+                <span th:text="${#messages.msg(cat.messageKey)}">Category</span>
             </a>
         </div>
 
         <div class="cb-pills">
             <a class="cb-pill" th:classappend="${sort == null || sort == '' || sort == 'new'} ? 'active'"
-               th:href="@{/(sort='new',category=${category},search=${search},tag=${tag})}">最新</a>
+               th:href="@{/(sort='new',category=${category},search=${search},tag=${tag})}" th:text="#{sort.new}">Latest</a>
             <a class="cb-pill" th:classappend="${sort == 'featured'} ? 'active'"
-               th:href="@{/(sort='featured',category=${category},search=${search},tag=${tag})}">精华</a>
+               th:href="@{/(sort='featured',category=${category},search=${search},tag=${tag})}" th:text="#{sort.featured}">Featured</a>
             <a class="cb-pill" th:classappend="${sort == 'hot7'} ? 'active'"
-               th:href="@{/(sort='hot7',category=${category},search=${search},tag=${tag})}">7天热榜</a>
+               th:href="@{/(sort='hot7',category=${category},search=${search},tag=${tag})}" th:text="#{sort.hot7}">7d Hot</a>
             <a class="cb-pill" th:classappend="${sort == 'hot'} ? 'active'"
-               th:href="@{/(sort='hot',category=${category},search=${search},tag=${tag})}">总榜</a>
+               th:href="@{/(sort='hot',category=${category},search=${search},tag=${tag})}" th:text="#{sort.hot}">Top</a>
             <a class="cb-pill" th:classappend="${sort == 'no'} ? 'active'"
-               th:href="@{/(sort='no',category=${category},search=${search},tag=${tag})}">待解答</a>
+               th:href="@{/(sort='no',category=${category},search=${search},tag=${tag})}" th:text="#{sort.no}">Unanswered</a>
         </div>
     </div>
 
@@ -90,19 +90,20 @@
             <div class="cb-card-subtle py-2 px-3 small d-flex justify-content-between align-items-center mb-3"
                  th:if="${(search != null && !#strings.isEmpty(search)) || (tag != null && !#strings.isEmpty(tag))}">
                 <div class="d-flex align-items-center flex-wrap gap-2">
-                    <span class="cb-muted">当前筛选</span>
+                    <span class="cb-muted" th:text="#{filter.current}">Active Filter</span>
                     <span class="cb-tag active" th:if="${tag != null && !#strings.isEmpty(tag)}" th:text="'#' + ${tag}"></span>
-                    <span class="cb-tag" th:if="${search != null && !#strings.isEmpty(search)}" th:text="'关键词: ' + ${search}"></span>
+                    <span class="cb-tag" th:if="${search != null && !#strings.isEmpty(search)}"
+                          th:text="${#messages.msg('filter.keyword') + ': ' + search}"></span>
                 </div>
-                <a th:href="@{/(category=${category},sort=${sort})}" class="small text-decoration-none cb-muted">清除筛选</a>
+                <a th:href="@{/(category=${category},sort=${sort})}" class="small text-decoration-none cb-muted" th:text="#{filter.clear}">Clear</a>
             </div>
 
             <!-- Empty State -->
             <div class="cb-card text-center py-5 px-3 cb-muted" th:if="${#lists.isEmpty(pagination.data)}">
-                <i class="bi bi-sparkles fs-1 d-block mb-2"></i>
-                <p class="mb-3">还没有相关内容，来发布第一篇 AI 实践、Prompt 经验或技术排错吧！</p>
+                <i class="bi bi-stars fs-1 d-block mb-2"></i>
+                <p class="mb-3" th:text="#{feed.empty}">No posts yet.</p>
                 <a th:href="${session.user != null ? '/publish' : '/login'}" class="cb-btn-brand">
-                    <i class="bi bi-plus-lg"></i><span>发布第一篇</span>
+                    <i class="bi bi-plus-lg"></i><span th:text="#{feed.empty.cta}">Create First Post</span>
                 </a>
             </div>
 
@@ -111,16 +112,16 @@
                 <article class="cb-feed-card" th:each="question : ${pagination.data}">
                     <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
                         <span class="cb-badge-pin" th:if="${question.pinnedPost}">
-                            <i class="bi bi-pin-angle-fill"></i>置顶
+                            <i class="bi bi-pin-angle-fill"></i><span th:text="#{badge.pinned}">Pinned</span>
                         </span>
                         <span class="cb-badge-featured" th:if="${question.featuredPost}">
-                            <i class="bi bi-stars"></i>精华
+                            <i class="bi bi-stars"></i><span th:text="#{badge.featured}">Featured</span>
                         </span>
                         <a class="cb-cat-badge"
                            th:classappend="${question.categoryEnum.cssClass}"
                            th:href="@{/(category=${question.categoryEnum.code})}">
                             <i class="bi" th:classappend="${question.categoryEnum.icon}"></i>
-                            <span th:text="${question.categoryEnum.label}">AI 实践</span>
+                            <span th:text="${#messages.msg(question.categoryEnum.messageKey)}">AI</span>
                         </a>
                         <span class="cb-muted small cb-mono ms-auto"
                               th:text="${#dates.format(question.gmtCreate,'yyyy-MM-dd HH:mm')}"></span>
@@ -128,11 +129,11 @@
 
                     <h5 class="mb-2">
                         <a class="cb-post-title" th:href="@{'/question/' + ${question.id}}"
-                           th:text="${question.title}">标题</a>
+                           th:text="${question.title}">Title</a>
                     </h5>
 
                     <p class="cb-excerpt mb-3" th:if="${!#strings.isEmpty(question.excerpt)}"
-                       th:text="${question.excerpt}">摘要内容</p>
+                       th:text="${question.excerpt}">Excerpt</p>
 
                     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 pt-2 border-top">
                         <div class="d-flex flex-wrap align-items-center gap-2">
@@ -140,8 +141,8 @@
                                  th:classappend="${question.user != null && question.user.admin} ? 'cb-avatar-admin'"
                                  th:src="${question.user != null ? question.user.effectiveAvatarUrl : '/images/default-avatar.png'}"
                                  alt="avatar"/>
-                            <span class="small fw-medium" th:text="${question.user != null ? question.user.name : '匿名用户'}">作者</span>
-                            <span class="cb-badge-admin" th:if="${question.user != null && question.user.admin}"><i class="bi bi-award-fill"></i>ADMIN</span>
+                            <span class="small fw-medium" th:text="${question.user != null ? question.user.name : #messages.msg('feed.anonymous')}">Author</span>
+                            <span class="cb-badge-admin" th:if="${question.user != null && question.user.admin}"><i class="bi bi-award-fill"></i><span th:text="#{badge.admin}">ADMIN</span></span>
                             <span class="cb-muted">·</span>
                             <a class="cb-tag"
                                th:if="${question.tag != null && !#strings.isEmpty(question.tag)}"
@@ -151,15 +152,15 @@
                         </div>
 
                         <div class="d-flex align-items-center gap-3">
-                            <span class="cb-metric-pill" title="点赞">
+                            <span class="cb-metric-pill" th:title="#{feed.metric.likes}">
                                 <i class="bi bi-hand-thumbs-up"></i>
                                 <span th:text="${question.likeCount != null ? question.likeCount : 0}">0</span>
                             </span>
-                            <span class="cb-metric-pill" title="回复">
+                            <span class="cb-metric-pill" th:title="#{feed.metric.replies}">
                                 <i class="bi bi-chat-left-text"></i>
                                 <span th:text="${question.commentCount != null ? question.commentCount : 0}">0</span>
                             </span>
-                            <span class="cb-metric-pill" title="浏览">
+                            <span class="cb-metric-pill" th:title="#{feed.metric.views}">
                                 <i class="bi bi-eye"></i>
                                 <span th:text="${question.viewCount != null ? question.viewCount : 0}">0</span>
                             </span>
@@ -194,11 +195,11 @@
 
         <!-- Sidebar -->
         <aside class="col-lg-3">
-            <!-- Hot Top 5 -->
+            <!-- Trending Top 5 -->
             <div class="cb-card p-3 mb-3" th:if="${!#lists.isEmpty(hotQuestions)}">
                 <div class="fw-semibold small mb-3 d-flex align-items-center gap-1">
                     <i class="bi bi-fire text-danger"></i>
-                    <span>热门精选 Top 5</span>
+                    <span th:text="#{sidebar.hot.top}">Trending Top 5</span>
                 </div>
                 <div class="d-flex flex-column gap-2">
                     <a class="d-flex align-items-start gap-2 text-decoration-none py-1"
@@ -207,19 +208,47 @@
                         <span class="cb-rank-num"
                               th:classappend="${stat.index == 0 ? 'cb-rank-1' : (stat.index == 1 ? 'cb-rank-2' : (stat.index == 2 ? 'cb-rank-3' : ''))}"
                               th:text="${'0' + (stat.index + 1)}">01</span>
-                        <span class="small cb-text-secondary" style="line-height: 1.4;" th:text="${hq.title}">标题</span>
+                        <span class="small cb-text-secondary" style="line-height: 1.4;" th:text="${hq.title}">Title</span>
                     </a>
                 </div>
             </div>
 
-            <!-- WeChat QR Card -->
-            <div th:replace="~{wechat :: wechat}"></div>
+            <!-- Top Contributors Leaderboard -->
+            <div class="cb-card p-3 mb-3">
+                <div class="fw-semibold small mb-3 d-flex align-items-center gap-1">
+                    <i class="bi bi-trophy text-warning"></i>
+                    <span th:text="#{sidebar.contributors}">Top Contributors</span>
+                </div>
+                <div class="cb-muted small" th:if="${#lists.isEmpty(topContributors)}" th:text="#{sidebar.contributors.empty}">
+                    Publish your first post to appear here.
+                </div>
+                <div class="d-flex flex-column gap-2" th:if="${!#lists.isEmpty(topContributors)}">
+                    <div class="d-flex align-items-center justify-content-between gap-2 py-1"
+                         th:each="c : ${topContributors}">
+                        <div class="d-flex align-items-center gap-2 min-w-0">
+                            <img class="cb-avatar-sm"
+                                 th:classappend="${c.user != null && c.user.admin} ? 'cb-avatar-admin'"
+                                 th:src="${c.user != null ? c.user.effectiveAvatarUrl : '/images/default-avatar.png'}"
+                                 alt="avatar"/>
+                            <span class="small fw-medium text-truncate" th:text="${c.user != null ? c.user.name : #messages.msg('feed.anonymous')}">User</span>
+                            <span class="cb-badge-admin" th:if="${c.user != null && c.user.admin}"><i class="bi bi-award-fill"></i></span>
+                        </div>
+                        <span class="cb-metric-pill flex-shrink-0">
+                            <span th:text="${c.postCount}">0</span>
+                            <span th:text="#{sidebar.contributors.posts}">posts</span>
+                        </span>
+                    </div>
+                </div>
+            </div>
 
-            <!-- Hot Tags -->
+            <!-- Open-Source Community Spotlight -->
+            <div th:replace="~{sidebar :: community}"></div>
+
+            <!-- Popular Tags -->
             <div class="cb-card p-3">
                 <div class="fw-semibold small mb-2 d-flex align-items-center gap-1">
                     <i class="bi bi-hash"></i>
-                    <span>热门标签</span>
+                    <span th:text="#{sidebar.tags}">Popular Tags</span>
                 </div>
                 <div>
                     <a class="cb-tag"

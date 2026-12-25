@@ -1,7 +1,7 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org" lang="zh-CN">
+<html xmlns:th="http://www.thymeleaf.org" th:lang="${currentLang}">
 <head>
-    <title th:text="${'管理后台 - ' + siteConfig.name}">管理后台</title>
+    <title th:text="${#messages.msg('admin.title') + ' - ' + siteConfig.name}">Admin Console</title>
     <th:block th:replace="~{import :: head}"></th:block>
 </head>
 <body>
@@ -10,60 +10,58 @@
 <main class="container my-4">
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
         <div>
-            <h4 class="fw-bold mb-1"><i class="bi bi-shield-check me-2"></i>社区管理后台</h4>
-            <p class="cb-muted small mb-0">内容置顶、加精、删帖以及成员权限与密码协助重置</p>
+            <h4 class="fw-bold mb-1"><i class="bi bi-shield-check me-2"></i><span th:text="#{admin.title}">Admin Console</span></h4>
+            <p class="cb-muted small mb-0" th:text="#{admin.subtitle}">Moderate content &amp; members</p>
         </div>
         <div class="cb-pills">
-            <a class="cb-pill" th:classappend="${tab != 'users'} ? 'active'" th:href="@{/admin(tab='posts')}">内容管理</a>
-            <a class="cb-pill" th:classappend="${tab == 'users'} ? 'active'" th:href="@{/admin(tab='users')}">成员管理</a>
+            <a class="cb-pill" th:classappend="${tab != 'users'} ? 'active'" th:href="@{/admin(tab='posts')}" th:text="#{admin.tab.posts}">Posts</a>
+            <a class="cb-pill" th:classappend="${tab == 'users'} ? 'active'" th:href="@{/admin(tab='users')}" th:text="#{admin.tab.users}">Members</a>
         </div>
     </div>
 
-    <!-- Stats Row -->
     <div class="cb-stat-grid mb-4">
         <div class="cb-stat-card">
             <div class="cb-stat-value" th:text="${stats.totalQuestions}">0</div>
-            <div class="cb-stat-label">累计内容</div>
+            <div class="cb-stat-label" th:text="#{stats.total.posts}">Total Posts</div>
         </div>
         <div class="cb-stat-card">
             <div class="cb-stat-value" th:text="${stats.todayQuestions}">0</div>
-            <div class="cb-stat-label">今日新增</div>
+            <div class="cb-stat-label" th:text="#{stats.today.posts}">Today</div>
         </div>
         <div class="cb-stat-card">
             <div class="cb-stat-value" th:text="${stats.totalComments}">0</div>
-            <div class="cb-stat-label">累计评论</div>
+            <div class="cb-stat-label" th:text="#{stats.total.comments}">Replies</div>
         </div>
         <div class="cb-stat-card">
             <div class="cb-stat-value" th:text="${stats.totalUsers}">0</div>
-            <div class="cb-stat-label">注册成员</div>
+            <div class="cb-stat-label" th:text="#{stats.total.users}">Members</div>
         </div>
     </div>
 
     <div class="alert alert-info py-2 small" th:if="${adminMessage != null}" th:text="${adminMessage}"></div>
 
-    <!-- Posts Moderation -->
     <div class="cb-card p-3" th:if="${tab != 'users'}">
         <div class="table-responsive">
             <table class="table cb-table mb-0 small">
                 <thead>
                 <tr>
-                    <th>标题与分类</th>
-                    <th>作者</th>
-                    <th class="text-end">赞 / 评 / 阅</th>
-                    <th class="text-end">操作</th>
+                    <th th:text="#{admin.col.post}">Title</th>
+                    <th th:text="#{admin.col.author}">Author</th>
+                    <th class="text-end" th:text="#{admin.col.metrics}">Metrics</th>
+                    <th class="text-end" th:text="#{admin.col.actions}">Actions</th>
                 </tr>
                 </thead>
                 <tbody>
                 <tr th:each="q : ${pagination.data}">
                     <td>
                         <div class="d-flex flex-wrap align-items-center gap-1">
-                            <span class="cb-badge-pin" th:if="${q.pinnedPost}">置顶</span>
-                            <span class="cb-badge-featured" th:if="${q.featuredPost}">精华</span>
-                            <span class="cb-cat-badge" th:classappend="${q.categoryEnum.cssClass}" th:text="${q.categoryEnum.label}">分类</span>
-                            <a class="fw-semibold text-decoration-none" th:href="@{'/question/' + ${q.id}}" th:text="${q.title}">标题</a>
+                            <span class="cb-badge-pin" th:if="${q.pinnedPost}" th:text="#{badge.pinned}">Pinned</span>
+                            <span class="cb-badge-featured" th:if="${q.featuredPost}" th:text="#{badge.featured}">Featured</span>
+                            <span class="cb-cat-badge" th:classappend="${q.categoryEnum.cssClass}" th:text="${#messages.msg(q.categoryEnum.messageKey)}">AI</span>
+                            <a class="fw-semibold text-decoration-none" th:href="@{'/question/' + ${q.id}}" th:text="${q.title}">Title</a>
                         </div>
                     </td>
-                    <td th:text="${q.user != null ? q.user.name : '匿名'}">作者</td>
+                    <td th:text="${q.user != null ? q.user.name : #messages.msg('feed.anonymous')}">Author</td>
                     <td class="text-end cb-mono">
                         <span th:text="${q.likeCount}">0</span> /
                         <span th:text="${q.commentCount}">0</span> /
@@ -72,36 +70,35 @@
                     <td class="text-end text-nowrap">
                         <form th:action="@{'/admin/questions/' + ${q.id} + '/pin'}" method="post" class="d-inline">
                             <button type="submit" class="cb-btn-ghost py-0 px-2 small"
-                                    th:text="${q.pinnedPost ? '取消置顶' : '置顶'}">置顶</button>
+                                    th:text="${q.pinnedPost ? #messages.msg('detail.unpin') : #messages.msg('detail.pin')}">Pin</button>
                         </form>
                         <form th:action="@{'/admin/questions/' + ${q.id} + '/feature'}" method="post" class="d-inline">
                             <button type="submit" class="cb-btn-ghost py-0 px-2 small"
-                                    th:text="${q.featuredPost ? '取消精华' : '加精'}">加精</button>
+                                    th:text="${q.featuredPost ? #messages.msg('detail.unfeature') : #messages.msg('detail.feature')}">Feature</button>
                         </form>
                         <form th:action="@{'/admin/questions/' + ${q.id} + '/delete'}" method="post" class="d-inline"
-                              onsubmit="return confirm('确认删除该内容吗？');">
-                            <button type="submit" class="cb-btn-ghost py-0 px-2 small text-danger">删除</button>
+                              onsubmit="return confirm(window.CB_I18N ? window.CB_I18N.deleteConfirm : 'Delete?');">
+                            <button type="submit" class="cb-btn-ghost py-0 px-2 small text-danger" th:text="#{detail.delete}">Delete</button>
                         </form>
                     </td>
                 </tr>
                 <tr th:if="${#lists.isEmpty(pagination.data)}">
-                    <td colspan="4" class="text-center cb-muted py-4">暂无帖子内容</td>
+                    <td colspan="4" class="text-center cb-muted py-4" th:text="#{admin.empty.posts}">No posts yet</td>
                 </tr>
                 </tbody>
             </table>
         </div>
     </div>
 
-    <!-- Users Management -->
     <div class="cb-card p-3" th:if="${tab == 'users'}">
         <div class="table-responsive">
             <table class="table cb-table mb-0 small">
                 <thead>
                 <tr>
-                    <th>成员</th>
-                    <th>用户名 / 邮箱</th>
-                    <th>角色</th>
-                    <th class="text-end">操作</th>
+                    <th th:text="#{admin.col.member}">Member</th>
+                    <th th:text="#{admin.col.account}">Username / Email</th>
+                    <th th:text="#{admin.col.role}">Role</th>
+                    <th class="text-end" th:text="#{admin.col.actions}">Actions</th>
                 </tr>
                 </thead>
                 <tbody>
@@ -111,7 +108,7 @@
                             <img class="cb-avatar-sm"
                                  th:classappend="${u.admin} ? 'cb-avatar-admin'"
                                  th:src="${u.effectiveAvatarUrl}" alt="avatar"/>
-                            <span class="fw-semibold" th:text="${u.name}">昵称</span>
+                            <span class="fw-semibold" th:text="${u.name}">Name</span>
                         </div>
                     </td>
                     <td class="cb-mono">
@@ -119,18 +116,18 @@
                         <div class="cb-muted" th:if="${u.email != null}" th:text="${u.email}"></div>
                     </td>
                     <td>
-                        <span class="cb-badge-admin" th:if="${u.admin}"><i class="bi bi-award-fill"></i>ADMIN</span>
+                        <span class="cb-badge-admin" th:if="${u.admin}"><i class="bi bi-award-fill"></i><span th:text="#{badge.admin}">ADMIN</span></span>
                         <span class="cb-tag" th:if="${!u.admin}">USER</span>
                     </td>
                     <td class="text-end text-nowrap">
                         <form th:if="${session.user.id != u.id}"
                               th:action="@{'/admin/users/' + ${u.id} + '/role'}" method="post" class="d-inline">
                             <button type="submit" class="cb-btn-ghost py-0 px-2 small"
-                                    th:text="${u.admin ? '降为普通用户' : '设为管理员'}">角色</button>
+                                    th:text="${u.admin ? #messages.msg('admin.role.demote') : #messages.msg('admin.role.promote')}">Role</button>
                         </form>
                         <form th:action="@{'/admin/users/' + ${u.id} + '/reset-password'}" method="post" class="d-inline"
-                              onsubmit="return confirm('确认为该用户生成随机临时密码吗？');">
-                            <button type="submit" class="cb-btn-ghost py-0 px-2 small">重置密码</button>
+                              onsubmit="return confirm('Reset password for this user?');">
+                            <button type="submit" class="cb-btn-ghost py-0 px-2 small" th:text="#{admin.reset.pwd}">Reset Password</button>
                         </form>
                     </td>
                 </tr>

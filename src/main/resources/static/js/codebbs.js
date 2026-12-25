@@ -4,6 +4,10 @@
     const THEME_STORAGE_KEY = 'cb-theme';
     const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
 
+    function t(key, fallback) {
+        return (window.CB_I18N && window.CB_I18N[key]) ? window.CB_I18N[key] : fallback;
+    }
+
     function resolveTheme(mode) {
         if (mode === 'light' || mode === 'dark') return mode;
         return mediaQuery.matches ? 'dark' : 'light';
@@ -30,6 +34,12 @@
     window.setThemeMode = function (mode) {
         localStorage.setItem(THEME_STORAGE_KEY, mode);
         applyTheme(mode);
+    };
+
+    window.switchLanguage = function (lang) {
+        const url = new URL(window.location.href);
+        url.searchParams.set('lang', lang);
+        window.location.href = url.toString();
     };
 
     mediaQuery.addEventListener('change', () => {
@@ -59,9 +69,6 @@
             .replace(/>/g, '&gt;');
     }
 
-    /**
-     * Lightweight, zero-dependency single-pass syntax highlighter for common languages.
-     */
     function highlightCodeText(raw) {
         const tokenRegex = /(\/\*[\s\S]*?\*\/|\/\/[^\n]*|#[^\n]*)|("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`)|\b(public|private|protected|class|interface|enum|extends|implements|return|if|else|for|while|switch|case|break|continue|try|catch|finally|throw|new|import|package|from|def|async|await|const|let|var|function|export|default|select|insert|update|delete|where|order|by|group|limit|create|table|true|false|null|None|void|static|final)\b|\b(\d+(?:\.\d+)?)\b/g;
         let result = '';
@@ -111,14 +118,14 @@
             const copyBtn = document.createElement('button');
             copyBtn.type = 'button';
             copyBtn.className = 'cb-copy-btn';
-            copyBtn.textContent = '复制';
+            copyBtn.textContent = t('copy', 'Copy');
             copyBtn.addEventListener('click', async () => {
                 try {
                     await navigator.clipboard.writeText(rawText);
-                    copyBtn.textContent = '已复制 ✓';
-                    setTimeout(() => { copyBtn.textContent = '复制'; }, 1600);
+                    copyBtn.textContent = t('copied', 'Copied ✓');
+                    setTimeout(() => { copyBtn.textContent = t('copy', 'Copy'); }, 1600);
                 } catch {
-                    copyBtn.textContent = '复制失败';
+                    copyBtn.textContent = t('copyFail', 'Copy failed');
                 }
             });
 
@@ -183,7 +190,7 @@
     async function comment2target(targetId, type, content) {
         const trimmed = (content || '').trim();
         if (!trimmed) {
-            alert('回复内容不能为空');
+            alert(t('commentEmpty', 'Reply content cannot be empty'));
             return;
         }
         try {
@@ -196,13 +203,13 @@
             if (data.code === 200) {
                 window.location.reload();
             } else if (data.code === 2003) {
-                if (confirm('当前操作需要登录，是否前往登录页面？')) window.location.href = '/login';
+                if (confirm(t('loginComment', 'Sign in required. Go to sign in?'))) window.location.href = '/login';
             } else {
-                alert(data.message || '提交失败');
+                alert(data.message || t('networkError', 'Request failed'));
             }
         } catch (err) {
             console.error(err);
-            alert('网络请求失败，请稍后重试');
+            alert(t('networkError', 'Network request failed'));
         }
     }
 
@@ -226,12 +233,12 @@
                 const countEl = btn.querySelector('.question-like-count');
                 if (countEl) countEl.textContent = data.data.count;
             } else if (data.code === 2003) {
-                if (confirm('点赞需要登录，是否前往登录页面？')) window.location.href = '/login';
+                if (confirm(t('loginLike', 'Sign in required. Go to sign in?'))) window.location.href = '/login';
             } else {
-                alert(data.message || '操作失败');
+                alert(data.message || t('networkError', 'Request failed'));
             }
         } catch {
-            alert('网络请求失败');
+            alert(t('networkError', 'Network request failed'));
         }
     };
 
@@ -245,29 +252,29 @@
                 const active = Boolean(data.data.bookmarked);
                 btn.classList.toggle('bookmarked', active);
                 const labelEl = btn.querySelector('.bookmark-label');
-                if (labelEl) labelEl.textContent = active ? '已收藏' : '收藏';
+                if (labelEl) labelEl.textContent = active ? t('bookmarked', 'Bookmarked') : t('bookmark', 'Bookmark');
             } else if (data.code === 2003) {
-                if (confirm('收藏需要登录，是否前往登录页面？')) window.location.href = '/login';
+                if (confirm(t('loginBookmark', 'Sign in required. Go to sign in?'))) window.location.href = '/login';
             } else {
-                alert(data.message || '操作失败');
+                alert(data.message || t('networkError', 'Request failed'));
             }
         } catch {
-            alert('网络请求失败');
+            alert(t('networkError', 'Network request failed'));
         }
     };
 
     window.deleteQuestion = async function (id) {
-        if (!confirm('确认删除这篇内容吗？删除后无法恢复。')) return;
+        if (!confirm(t('deleteConfirm', 'Delete this post permanently?'))) return;
         try {
             const resp = await fetch(`/api/questions/${id}/delete`, { method: 'POST', headers: { 'Accept': 'application/json' } });
             const data = await resp.json();
             if (data.code === 200) {
                 window.location.href = '/';
             } else {
-                alert(data.message || '删除失败');
+                alert(data.message || t('networkError', 'Request failed'));
             }
         } catch {
-            alert('网络请求失败');
+            alert(t('networkError', 'Network request failed'));
         }
     };
 
@@ -282,12 +289,12 @@
                 const countEl = btn.querySelector('.like-count');
                 if (countEl) countEl.textContent = data.data.count;
             } else if (data.code === 2003) {
-                if (confirm('点赞需要登录，是否前往登录页面？')) window.location.href = '/login';
+                if (confirm(t('loginLike', 'Sign in required. Go to sign in?'))) window.location.href = '/login';
             } else {
-                alert(data.message || '操作失败');
+                alert(data.message || t('networkError', 'Request failed'));
             }
         } catch {
-            alert('网络请求失败');
+            alert(t('networkError', 'Network request failed'));
         }
     };
 
@@ -304,7 +311,7 @@
         panel.classList.remove('d-none');
         if (listEl.dataset.loaded === 'true') return;
 
-        listEl.textContent = '加载中...';
+        listEl.textContent = t('subLoading', 'Loading...');
         try {
             const resp = await fetch(`/comment/${id}`, { headers: { 'Accept': 'application/json' } });
             const result = await resp.json();
@@ -314,7 +321,7 @@
             if (items.length === 0) {
                 const empty = document.createElement('div');
                 empty.className = 'cb-muted small py-2';
-                empty.textContent = '暂无二级回复';
+                empty.textContent = t('subEmpty', 'No follow-up replies yet');
                 listEl.appendChild(empty);
             } else {
                 items.forEach((item) => {
@@ -336,7 +343,7 @@
 
                     const nameEl = document.createElement('span');
                     nameEl.className = 'fw-semibold small';
-                    nameEl.textContent = (item.user && item.user.name) ? item.user.name : '匿名用户';
+                    nameEl.textContent = (item.user && item.user.name) ? item.user.name : t('anonymous', 'Anonymous');
 
                     const timeEl = document.createElement('span');
                     timeEl.className = 'cb-muted small cb-mono';
@@ -357,7 +364,7 @@
             }
             listEl.dataset.loaded = 'true';
         } catch {
-            listEl.textContent = '加载失败，请重试';
+            listEl.textContent = t('subFail', 'Failed to load replies');
         }
     };
 
@@ -369,7 +376,7 @@
         const value = el.getAttribute('data-tag');
         const input = document.getElementById('tag');
         if (!value || !input) return;
-        const current = input.value.replace(/，/g, ',').split(',').map((t) => t.trim()).filter(Boolean);
+        const current = input.value.replace(/，/g, ',').split(',').map((tItem) => tItem.trim()).filter(Boolean);
         if (!current.includes(value)) {
             current.push(value);
             input.value = current.join(',');
@@ -396,13 +403,13 @@
         document.querySelectorAll('[data-md-action]').forEach((btn) => {
             btn.addEventListener('click', () => {
                 switch (btn.getAttribute('data-md-action')) {
-                    case 'bold': insertText('**', '**', '加粗文本'); break;
-                    case 'italic': insertText('*', '*', '斜体文本'); break;
-                    case 'heading': insertText('\n## ', '\n', '小节标题'); break;
-                    case 'code': insertText('\n```java\n', '\n```\n', '// 贴入代码或 Prompt'); break;
-                    case 'quote': insertText('\n> ', '\n', '引用或关键结论'); break;
-                    case 'link': insertText('[', '](https://example.com)', '链接描述'); break;
-                    case 'list': insertText('\n- ', '\n', '要点内容'); break;
+                    case 'bold': insertText('**', '**', 'bold text'); break;
+                    case 'italic': insertText('*', '*', 'italic text'); break;
+                    case 'heading': insertText('\n## ', '\n', 'Heading'); break;
+                    case 'code': insertText('\n```java\n', '\n```\n', '// code or prompt'); break;
+                    case 'quote': insertText('\n> ', '\n', 'Key takeaway'); break;
+                    case 'link': insertText('[', '](https://example.com)', 'link label'); break;
+                    case 'list': insertText('\n- ', '\n', 'Item'); break;
                     default: break;
                 }
             });
@@ -431,19 +438,19 @@
             if (!file) return;
             const formData = new FormData();
             formData.append('file', file);
-            if (statusEl) statusEl.textContent = '图片上传中...';
+            if (statusEl) statusEl.textContent = t('uploading', 'Uploading...');
             try {
                 const resp = await fetch('/file/upload', { method: 'POST', body: formData });
                 const result = await resp.json();
                 if (result.success === 1 && result.url) {
                     insertText(`\n![${file.name || 'image'}](${result.url})\n`, '', '');
-                    if (statusEl) statusEl.textContent = '上传成功';
+                    if (statusEl) statusEl.textContent = t('uploadOk', 'Uploaded');
                 } else {
-                    alert(result.message || '图片上传失败');
+                    alert(result.message || t('uploadFail', 'Upload failed'));
                     if (statusEl) statusEl.textContent = '';
                 }
             } catch {
-                alert('图片上传失败，请检查登录状态或文件大小');
+                alert(t('uploadFail', 'Upload failed'));
                 if (statusEl) statusEl.textContent = '';
             }
         }
