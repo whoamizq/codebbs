@@ -34,6 +34,18 @@ app:
   auth:
     reset-token-minutes: 15
     expose-reset-link-in-page: false
+  mail:
+    # Optional: configure spring.mail.* and set enabled: true for real password reset & reply emails
+    enabled: false
+    from: noreply@example.com
+    base-url: http://localhost:18181
+  ai:
+    # Optional: enable AI post summaries (TL;DR) & smart tag suggestions (DeepSeek / OpenAI / Ollama)
+    enabled: false
+    base-url: https://api.deepseek.com/v1
+    api-key: ""
+    model: deepseek-chat
+    timeout-seconds: 30
   storage:
     # Default: mysql (LONGBLOB in file_storage table, served via /files/{id})
     # Optional: local (filesystem ./uploads) or s3 (MinIO / AWS S3 / OSS / R2)

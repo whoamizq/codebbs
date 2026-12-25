@@ -9,6 +9,7 @@ import com.whoamizq.codebbs.model.User;
 import com.whoamizq.codebbs.model.UserExample;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -29,16 +30,27 @@ public class UserService {
     private final UserExtMapper userExtMapper;
     private final PasswordResetTokenMapper passwordResetTokenMapper;
     private final AppProperties appProperties;
+    private final EmailService emailService;
     private final PasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
 
     public UserService(UserMapper userMapper,
                        UserExtMapper userExtMapper,
                        PasswordResetTokenMapper passwordResetTokenMapper,
                        AppProperties appProperties) {
+        this(userMapper, userExtMapper, passwordResetTokenMapper, appProperties, null);
+    }
+
+    @Autowired
+    public UserService(UserMapper userMapper,
+                       UserExtMapper userExtMapper,
+                       PasswordResetTokenMapper passwordResetTokenMapper,
+                       AppProperties appProperties,
+                       EmailService emailService) {
         this.userMapper = userMapper;
         this.userExtMapper = userExtMapper;
         this.passwordResetTokenMapper = passwordResetTokenMapper;
         this.appProperties = appProperties;
+        this.emailService = emailService;
     }
 
     public boolean ensureAdminAccount(String username, String name, String email, String rawPassword) {
@@ -183,8 +195,12 @@ public class UserService {
         resetToken.setGmtCreate(now);
         passwordResetTokenMapper.insert(resetToken);
 
-        log.info("Password reset requested for user '{}' ({}). Reset path: /reset-password?token={}",
-                user.getUsername(), user.getEmail(), token);
+        String resetPath = "/reset-password?token=" + token;
+        log.info("Password reset requested for user '{}' ({}). Reset path: {}",
+                user.getUsername(), user.getEmail(), resetPath);
+        if (emailService != null) {
+            emailService.sendPasswordResetEmail(user.getEmail(), user.getUsername(), resetPath, minutes);
+        }
         return token;
     }
 

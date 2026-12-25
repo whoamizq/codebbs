@@ -1,5 +1,6 @@
 package com.whoamizq.codebbs;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.whoamizq.codebbs.annotation.RateLimit;
 import com.whoamizq.codebbs.cache.TagCache;
 import com.whoamizq.codebbs.config.AppProperties;
@@ -12,6 +13,7 @@ import com.whoamizq.codebbs.exception.CustomizeException;
 import com.whoamizq.codebbs.interceptor.RateLimitInterceptor;
 import com.whoamizq.codebbs.mapper.CommentExtMapper;
 import com.whoamizq.codebbs.mapper.CommentMapper;
+import com.whoamizq.codebbs.mapper.CommunityTagMapper;
 import com.whoamizq.codebbs.mapper.FileStorageMapper;
 import com.whoamizq.codebbs.mapper.NotificationMapper;
 import com.whoamizq.codebbs.mapper.PasswordResetTokenMapper;
@@ -20,10 +22,15 @@ import com.whoamizq.codebbs.mapper.QuestionMapper;
 import com.whoamizq.codebbs.mapper.UserExtMapper;
 import com.whoamizq.codebbs.mapper.UserMapper;
 import com.whoamizq.codebbs.model.Comment;
+import com.whoamizq.codebbs.model.CommunityTag;
 import com.whoamizq.codebbs.model.FileStorage;
 import com.whoamizq.codebbs.model.PasswordResetToken;
 import com.whoamizq.codebbs.model.User;
+import com.whoamizq.codebbs.service.AiAssistantService;
 import com.whoamizq.codebbs.service.CommentService;
+import com.whoamizq.codebbs.service.EmailService;
+import com.whoamizq.codebbs.service.QuestionService;
+import com.whoamizq.codebbs.service.TagService;
 import com.whoamizq.codebbs.service.UserService;
 import com.whoamizq.codebbs.storage.LocalStorageProvider;
 import com.whoamizq.codebbs.storage.MysqlStorageProvider;
@@ -32,10 +39,13 @@ import com.whoamizq.codebbs.utils.I18nUtil;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.mockito.ArgumentCaptor;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.context.i18n.LocaleContextHolder;
 import org.springframework.context.support.ResourceBundleMessageSource;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.core.ValueOperations;
+import org.springframework.mail.SimpleMailMessage;
+import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.web.method.HandlerMethod;
@@ -46,7 +56,9 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
+import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -308,5 +320,95 @@ class CodebbsApplicationTests {
         // Fail open when Redis throws an error
         when(valueOps.increment("cb:rl:demo:ip:10.0.0.1")).thenThrow(new RuntimeException("Redis down"));
         assertThat(interceptor.preHandle(request, response, handlerMethod)).isTrue();
+    }
+
+    @Test
+    void tagServiceLoadsFromDbValidatesAndSupportsAdminCrud() {
+        CommunityTagMapper mapper = mock(CommunityTagMapper.class);
+        CommunityTag aiTag = new CommunityTag();
+        aiTag.setId(1L);
+        aiTag.setName("DeepSeek");
+        aiTag.setCategoryKey("tag.cat.ai");
+        aiTag.setSortOrder(10);
+
+        CommunityTag javaTag = new CommunityTag();
+        javaTag.setId(2L);
+        javaTag.setName("Java");
+        javaTag.setCategoryKey("tag.cat.lang");
+        javaTag.setSortOrder(20);
+
+        when(mapper.selectAllOrdered()).thenReturn(List.of(aiTag, javaTag));
+
+        TagService tagService = new TagService(mapper);
+        assertThat(tagService.listGroupedTags()).hasSize(2);
+        assertThat(tagService.filterInvalid("DeepSeek,Java")).isEmpty();
+        assertThat(tagService.filterInvalid("DeepSeek,UnknownTag")).isEqualTo("UnknownTag");
+
+        assertThat(tagService.addTag("bad,tag", "tag.cat.ai", 10)).isEqualTo("msg.admin.tag.invalid");
+        when(mapper.selectByName("DeepSeek")).thenReturn(aiTag);
+        assertThat(tagService.addTag("DeepSeek", "tag.cat.ai", 10)).isEqualTo("msg.admin.tag.duplicate");
+
+        when(mapper.selectByName("MCP")).thenReturn(null);
+        assertThat(tagService.addTag("MCP", "tag.cat.ai", 15)).isNull();
+        verify(mapper).insert(any(CommunityTag.class));
+
+        tagService.deleteTag(1L);
+        verify(mapper).deleteById(1L);
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void aiAssistantRespectsEnabledFlagCachesSummariesAndFiltersTags() {
+        AppProperties props = new AppProperties();
+        QuestionService questionService = mock(QuestionService.class);
+        TagService tagService = mock(TagService.class);
+        StringRedisTemplate redisTemplate = mock(StringRedisTemplate.class);
+        ValueOperations<String, String> valueOps = mock(ValueOperations.class);
+        when(redisTemplate.opsForValue()).thenReturn(valueOps);
+
+        AiAssistantService service = new AiAssistantService(
+                props, questionService, tagService, redisTemplate, new ObjectMapper());
+
+        assertThat(service.isEnabled()).isFalse();
+        assertThatThrownBy(() -> service.summarizeQuestion(1L, "en"))
+                .isInstanceOf(CustomizeException.class);
+
+        props.getAi().setEnabled(true);
+        props.getAi().setModel("deepseek-chat");
+        when(valueOps.get("cb:ai:summary:1:zh")).thenReturn("- 要点一\n- 要点二");
+
+        Map<String, Object> cached = service.summarizeQuestion(1L, "zh");
+        assertThat(cached.get("summary")).isEqualTo("- 要点一\n- 要点二");
+        assertThat(cached.get("cached")).isEqualTo(true);
+
+        List<String> filtered = service.filterSuggestedTags(
+                "#deepseek, claude, FakeHallucinatedTag, springboot",
+                List.of("DeepSeek", "Claude", "SpringBoot", "Redis"));
+        assertThat(filtered).containsExactly("DeepSeek", "Claude", "SpringBoot");
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void emailServiceDegradesWhenDisabledAndSendsWhenEnabled() {
+        ObjectProvider<JavaMailSender> provider = mock(ObjectProvider.class);
+        JavaMailSender mailSender = mock(JavaMailSender.class);
+        AppProperties props = new AppProperties();
+
+        EmailService emailService = new EmailService(provider, props);
+        assertThat(emailService.isEnabled()).isFalse();
+        assertThat(emailService.sendPasswordResetEmail("a@b.com", "alice", "/reset-password?token=123", 15)).isFalse();
+
+        props.getMail().setEnabled(true);
+        props.getMail().setFrom("noreply@codebbs.io");
+        props.getMail().setBaseUrl("https://codebbs.io");
+        when(provider.getIfAvailable()).thenReturn(mailSender);
+
+        assertThat(emailService.isEnabled()).isTrue();
+        assertThat(emailService.sendPasswordResetEmail("a@b.com", "alice", "/reset-password?token=abc", 15)).isTrue();
+
+        ArgumentCaptor<SimpleMailMessage> captor = ArgumentCaptor.forClass(SimpleMailMessage.class);
+        verify(mailSender).send(captor.capture());
+        assertThat(captor.getValue().getTo()).containsExactly("a@b.com");
+        assertThat(captor.getValue().getText()).contains("https://codebbs.io/reset-password?token=abc");
     }
 }

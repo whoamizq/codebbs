@@ -21,6 +21,17 @@ spring:
       port: ${REDIS_PORT:6379}
       password: ${REDIS_PASSWORD:}
       timeout: 5s
+  mail:
+    host: ${MAIL_HOST:}
+    port: ${MAIL_PORT:587}
+    username: ${MAIL_USERNAME:}
+    password: ${MAIL_PASSWORD:}
+    properties:
+      mail:
+        smtp:
+          auth: ${MAIL_SMTP_AUTH:true}
+          starttls:
+            enable: ${MAIL_SMTP_STARTTLS:true}
   servlet:
     multipart:
       max-file-size: 5MB
@@ -68,6 +79,17 @@ app:
     reset-token-minutes: 15
     # Development helper: keep false in production; reset link is always logged on server
     expose-reset-link-in-page: ${AUTH_EXPOSE_RESET_LINK:false}
+  mail:
+    enabled: ${MAIL_ENABLED:false}
+    from: ${MAIL_FROM:noreply@codebbs.local}
+    base-url: ${APP_BASE_URL:http://localhost:18181}
+  ai:
+    # Optional OpenAI-compatible AI assistant (works with DeepSeek, OpenAI, OpenRouter, Ollama, etc.)
+    enabled: ${AI_ENABLED:false}
+    base-url: ${AI_BASE_URL:https://api.deepseek.com/v1}
+    api-key: ${AI_API_KEY:}
+    model: ${AI_MODEL:deepseek-chat}
+    timeout-seconds: ${AI_TIMEOUT_SECONDS:30}
   storage:
     # Supported values: mysql (default, LONGBLOB), local (filesystem), s3 (AWS S3 / MinIO / OSS / R2)
     type: ${STORAGE_TYPE:mysql}

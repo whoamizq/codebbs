@@ -36,7 +36,11 @@
             networkError: /*[[#{js.network.error}]]*/ 'Network request failed',
             bookmark: /*[[#{detail.bookmark}]]*/ 'Bookmark',
             bookmarked: /*[[#{detail.bookmarked}]]*/ 'Bookmarked',
-            anonymous: /*[[#{feed.anonymous}]]*/ 'Anonymous'
+            anonymous: /*[[#{feed.anonymous}]]*/ 'Anonymous',
+            aiSummaryLoading: /*[[#{ai.summary.loading}]]*/ 'Generating AI summary...',
+            aiSuggestLoading: /*[[#{ai.suggest.tags.loading}]]*/ 'Analyzing draft...',
+            aiSuggestEmpty: /*[[#{ai.suggest.tags.empty}]]*/ 'No matching tags found.',
+            aiCached: /*[[#{ai.summary.cached}]]*/ 'Cached'
         };
     </script>
     <link rel="icon" th:href="@{/images/logo.png}" type="image/png"/>

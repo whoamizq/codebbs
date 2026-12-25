@@ -29,6 +29,14 @@
                         <span th:text="${question.readingMinutes}">1</span>
                         <span th:text="#{detail.reading.time}">min read</span>
                     </span>
+                    <button th:if="${aiEnabled}" type="button" class="cb-btn-ai py-1 px-2 small"
+                            id="btn-ai-summary"
+                            th:data-id="${question.id}"
+                            th:data-lang="${currentLang}"
+                            onclick="generateAiSummary(this)">
+                        <i class="bi bi-stars"></i>
+                        <span th:text="#{ai.summary.btn}">AI Summary</span>
+                    </button>
                 </div>
 
                 <h3 class="fw-bold mb-3" style="letter-spacing: -0.02em;" th:text="${question.title}">Title</h3>
@@ -69,6 +77,19 @@
                             <i class="bi bi-trash"></i><span th:text="#{detail.delete}">Delete</span>
                         </button>
                     </div>
+                </div>
+
+                <div id="ai-summary-card" class="cb-ai-summary-card p-3 my-3 d-none">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <div class="fw-semibold small d-flex align-items-center gap-2">
+                            <i class="bi bi-stars text-primary"></i>
+                            <span th:text="#{ai.summary.title}">AI TL;DR Summary</span>
+                            <span id="ai-summary-meta" class="cb-muted cb-mono" style="font-size: 0.72rem;"></span>
+                        </div>
+                        <button type="button" class="btn-close btn-sm" aria-label="Close"
+                                onclick="document.getElementById('ai-summary-card').classList.add('d-none')"></button>
+                    </div>
+                    <div id="ai-summary-body" class="markdown-body cb-comment-markdown"></div>
                 </div>
 
                 <textarea id="question-markdown-source" class="d-none" th:text="${question.description}"></textarea>

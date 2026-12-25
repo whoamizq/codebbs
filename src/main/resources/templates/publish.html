@@ -66,7 +66,14 @@
                     </div>
 
                     <div class="mb-4">
-                        <label for="tag" class="form-label small fw-semibold" th:text="#{publish.tags}">Tags</label>
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <label for="tag" class="form-label small fw-semibold mb-0" th:text="#{publish.tags}">Tags</label>
+                            <button th:if="${aiEnabled}" type="button" class="cb-btn-ai py-0 px-2 small"
+                                    id="btn-ai-suggest-tags" onclick="suggestAiTags(this)">
+                                <i class="bi bi-stars"></i>
+                                <span th:text="#{ai.suggest.tags.btn}">AI Suggest Tags</span>
+                            </button>
+                        </div>
                         <input type="text" class="form-control" id="tag" name="tag"
                                th:value="${tag}" autocomplete="off"
                                th:placeholder="#{publish.tags.placeholder}"

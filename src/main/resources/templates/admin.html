@@ -14,8 +14,9 @@
             <p class="cb-muted small mb-0" th:text="#{admin.subtitle}">Moderate content &amp; members</p>
         </div>
         <div class="cb-pills">
-            <a class="cb-pill" th:classappend="${tab != 'users'} ? 'active'" th:href="@{/admin(tab='posts')}" th:text="#{admin.tab.posts}">Posts</a>
+            <a class="cb-pill" th:classappend="${tab != 'users' && tab != 'tags'} ? 'active'" th:href="@{/admin(tab='posts')}" th:text="#{admin.tab.posts}">Posts</a>
             <a class="cb-pill" th:classappend="${tab == 'users'} ? 'active'" th:href="@{/admin(tab='users')}" th:text="#{admin.tab.users}">Members</a>
+            <a class="cb-pill" th:classappend="${tab == 'tags'} ? 'active'" th:href="@{/admin(tab='tags')}" th:text="#{admin.tab.tags}">Tags</a>
         </div>
     </div>
 
@@ -40,7 +41,7 @@
 
     <div class="alert alert-info py-2 small" th:if="${adminMessage != null}" th:text="${adminMessage}"></div>
 
-    <div class="cb-card p-3" th:if="${tab != 'users'}">
+    <div class="cb-card p-3" th:if="${tab != 'users' && tab != 'tags'}">
         <div class="table-responsive">
             <table class="table cb-table mb-0 small">
                 <thead>
@@ -134,6 +135,60 @@
                             <button type="submit" class="cb-btn-ghost py-0 px-2 small" th:text="#{admin.reset.pwd}">Reset Password</button>
                         </form>
                     </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="cb-card p-3" th:if="${tab == 'tags'}">
+        <form th:action="@{/admin/tags}" method="post" class="row g-2 align-items-end pb-3 mb-3 border-bottom">
+            <div class="col-md-4">
+                <label for="tagName" class="form-label small fw-semibold mb-1" th:text="#{admin.tag.add.title}">Add Community Tag</label>
+                <input type="text" class="form-control form-control-sm" id="tagName" name="name"
+                       maxlength="32" required th:placeholder="#{admin.tag.name.placeholder}"/>
+            </div>
+            <div class="col-md-4">
+                <label for="tagCategoryKey" class="form-label small fw-semibold mb-1" th:text="#{admin.tag.category}">Group</label>
+                <select class="form-select form-select-sm" id="tagCategoryKey" name="categoryKey">
+                    <option th:each="catKey : ${tagCategories}" th:value="${catKey}" th:text="${#messages.msg(catKey)}">AI</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label for="tagSortOrder" class="form-label small fw-semibold mb-1" th:text="#{admin.tag.sort}">Sort</label>
+                <input type="number" class="form-control form-control-sm" id="tagSortOrder" name="sortOrder" value="100" min="0" max="9999"/>
+            </div>
+            <div class="col-md-2">
+                <button type="submit" class="cb-btn-brand w-100 justify-content-center py-1">
+                    <i class="bi bi-plus-lg"></i><span th:text="#{admin.tag.add.btn}">Add</span>
+                </button>
+            </div>
+        </form>
+
+        <div class="table-responsive">
+            <table class="table cb-table mb-0 small">
+                <thead>
+                <tr>
+                    <th th:text="#{admin.col.tag}">Tag</th>
+                    <th th:text="#{admin.col.category}">Group</th>
+                    <th class="text-end" th:text="#{admin.col.sort}">Sort</th>
+                    <th class="text-end" th:text="#{admin.col.actions}">Actions</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="t : ${communityTags}">
+                    <td><span class="cb-tag mb-0" th:text="'#' + ${t.name}">#AI</span></td>
+                    <td th:text="${#messages.msg(t.categoryKey)}">AI</td>
+                    <td class="text-end cb-mono" th:text="${t.sortOrder}">100</td>
+                    <td class="text-end text-nowrap">
+                        <form th:action="@{'/admin/tags/' + ${t.id} + '/delete'}" method="post" class="d-inline"
+                              onsubmit="return confirm('Delete this tag?');">
+                            <button type="submit" class="cb-btn-ghost py-0 px-2 small text-danger" th:text="#{detail.delete}">Delete</button>
+                        </form>
+                    </td>
+                </tr>
+                <tr th:if="${#lists.isEmpty(communityTags)}">
+                    <td colspan="4" class="text-center cb-muted py-4" th:text="#{admin.empty.tags}">No tags yet</td>
                 </tr>
                 </tbody>
             </table>

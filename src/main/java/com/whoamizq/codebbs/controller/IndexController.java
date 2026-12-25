@@ -1,10 +1,10 @@
 package com.whoamizq.codebbs.controller;
 
 import com.whoamizq.codebbs.cache.HotTagCache;
-import com.whoamizq.codebbs.cache.TagCache;
 import com.whoamizq.codebbs.dto.PaginationDTO;
 import com.whoamizq.codebbs.dto.QuestionDTO;
 import com.whoamizq.codebbs.service.QuestionService;
+import com.whoamizq.codebbs.service.TagService;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -17,10 +17,12 @@ public class IndexController {
 
     private final QuestionService questionService;
     private final HotTagCache hotTagCache;
+    private final TagService tagService;
 
-    public IndexController(QuestionService questionService, HotTagCache hotTagCache) {
+    public IndexController(QuestionService questionService, HotTagCache hotTagCache, TagService tagService) {
         this.questionService = questionService;
         this.hotTagCache = hotTagCache;
+        this.tagService = tagService;
     }
 
     @GetMapping("/")
@@ -34,7 +36,7 @@ public class IndexController {
         PaginationDTO<QuestionDTO> pagination = questionService.list(page, size, search, tag, category, sort);
         List<String> tags = hotTagCache.getHots();
         if (tags == null || tags.isEmpty()) {
-            tags = TagCache.get().get(0).getTags().subList(0, Math.min(10, TagCache.get().get(0).getTags().size()));
+            tags = tagService.getDefaultPopularTags(10);
         }
         model.addAttribute("pagination", pagination);
         model.addAttribute("search", search);

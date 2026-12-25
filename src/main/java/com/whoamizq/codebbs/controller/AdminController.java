@@ -6,6 +6,7 @@ import com.whoamizq.codebbs.exception.CustomizeErrorCode;
 import com.whoamizq.codebbs.exception.CustomizeException;
 import com.whoamizq.codebbs.model.User;
 import com.whoamizq.codebbs.service.QuestionService;
+import com.whoamizq.codebbs.service.TagService;
 import com.whoamizq.codebbs.service.UserService;
 import com.whoamizq.codebbs.utils.I18nUtil;
 import jakarta.servlet.http.HttpSession;
@@ -24,11 +25,16 @@ public class AdminController {
 
     private final QuestionService questionService;
     private final UserService userService;
+    private final TagService tagService;
     private final I18nUtil i18nUtil;
 
-    public AdminController(QuestionService questionService, UserService userService, I18nUtil i18nUtil) {
+    public AdminController(QuestionService questionService,
+                           UserService userService,
+                           TagService tagService,
+                           I18nUtil i18nUtil) {
         this.questionService = questionService;
         this.userService = userService;
+        this.tagService = tagService;
         this.i18nUtil = i18nUtil;
     }
 
@@ -42,6 +48,9 @@ public class AdminController {
         model.addAttribute("stats", questionService.getCommunityStats());
         if ("users".equals(tab)) {
             model.addAttribute("users", userService.listUsers(page, 30));
+        } else if ("tags".equals(tab)) {
+            model.addAttribute("communityTags", tagService.listAllTags());
+            model.addAttribute("tagCategories", TagService.CATEGORY_KEYS);
         } else {
             PaginationDTO<QuestionDTO> pagination = questionService.list(page, 20, null, null, null, "new");
             model.addAttribute("pagination", pagination);
@@ -102,6 +111,32 @@ public class AdminController {
             redirectAttributes.addFlashAttribute("adminMessage", i18nUtil.get("msg.admin.pwd.reset", tempPassword));
         }
         return "redirect:/admin?tab=users";
+    }
+
+    @PostMapping("/tags")
+    public String addTag(@RequestParam("name") String name,
+                         @RequestParam("categoryKey") String categoryKey,
+                         @RequestParam(value = "sortOrder", required = false) Integer sortOrder,
+                         HttpSession session,
+                         RedirectAttributes redirectAttributes) {
+        requireAdmin(session);
+        String errorKey = tagService.addTag(name, categoryKey, sortOrder);
+        if (errorKey != null) {
+            redirectAttributes.addFlashAttribute("adminMessage", i18nUtil.get(errorKey));
+        } else {
+            redirectAttributes.addFlashAttribute("adminMessage", i18nUtil.get("msg.admin.tag.added"));
+        }
+        return "redirect:/admin?tab=tags";
+    }
+
+    @PostMapping("/tags/{id}/delete")
+    public String deleteTag(@PathVariable("id") Long id,
+                            HttpSession session,
+                            RedirectAttributes redirectAttributes) {
+        requireAdmin(session);
+        tagService.deleteTag(id);
+        redirectAttributes.addFlashAttribute("adminMessage", i18nUtil.get("msg.admin.tag.deleted"));
+        return "redirect:/admin?tab=tags";
     }
 
     private User requireAdmin(HttpSession session) {

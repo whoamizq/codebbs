@@ -13,6 +13,28 @@ public class AppProperties {
     private Storage storage = new Storage();
     private Admin admin = new Admin();
     private Auth auth = new Auth();
+    private Mail mail = new Mail();
+    private Ai ai = new Ai();
+
+    @Data
+    public static class Mail {
+        private boolean enabled = false;
+        private String from = "noreply@codebbs.local";
+        private String baseUrl = "http://localhost:18181";
+    }
+
+    @Data
+    public static class Ai {
+        private boolean enabled = false;
+        private String baseUrl = "https://api.deepseek.com/v1";
+        private String apiKey;
+        private String model = "deepseek-chat";
+        private int timeoutSeconds = 30;
+
+        public boolean isReady() {
+            return enabled && StringUtils.isNotBlank(baseUrl) && StringUtils.isNotBlank(model);
+        }
+    }
 
     @Data
     public static class Admin {

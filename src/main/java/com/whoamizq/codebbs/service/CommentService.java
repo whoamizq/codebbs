@@ -18,6 +18,7 @@ import com.whoamizq.codebbs.model.Notification;
 import com.whoamizq.codebbs.model.Question;
 import com.whoamizq.codebbs.model.User;
 import org.springframework.beans.BeanUtils;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -38,6 +39,7 @@ public class CommentService {
     private final UserExtMapper userExtMapper;
     private final CommentExtMapper commentExtMapper;
     private final NotificationMapper notificationMapper;
+    private final EmailService emailService;
 
     public CommentService(CommentMapper commentMapper,
                           QuestionMapper questionMapper,
@@ -45,12 +47,24 @@ public class CommentService {
                           UserExtMapper userExtMapper,
                           CommentExtMapper commentExtMapper,
                           NotificationMapper notificationMapper) {
+        this(commentMapper, questionMapper, questionExtMapper, userExtMapper, commentExtMapper, notificationMapper, null);
+    }
+
+    @Autowired
+    public CommentService(CommentMapper commentMapper,
+                          QuestionMapper questionMapper,
+                          QuestionExtMapper questionExtMapper,
+                          UserExtMapper userExtMapper,
+                          CommentExtMapper commentExtMapper,
+                          NotificationMapper notificationMapper,
+                          EmailService emailService) {
         this.commentMapper = commentMapper;
         this.questionMapper = questionMapper;
         this.questionExtMapper = questionExtMapper;
         this.userExtMapper = userExtMapper;
         this.commentExtMapper = commentExtMapper;
         this.notificationMapper = notificationMapper;
+        this.emailService = emailService;
     }
 
     @Transactional
@@ -135,6 +149,11 @@ public class CommentService {
         notification.setNotifierName(notifierName);
         notification.setOuterTitle(outerTitle);
         notificationMapper.insert(notification);
+
+        if (emailService != null && emailService.isEnabled()) {
+            User receiverUser = userExtMapper.selectByIdFull(receiver);
+            emailService.sendReplyNotificationEmail(receiverUser, notifierName, outerTitle, outerId);
+        }
     }
 
     public List<CommentDTO> listByTargetId(Long id, CommentTypeEnum typeEnum) {

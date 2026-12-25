@@ -1,7 +1,6 @@
 package com.whoamizq.codebbs.controller;
 
 import com.whoamizq.codebbs.annotation.RateLimit;
-import com.whoamizq.codebbs.cache.TagCache;
 import com.whoamizq.codebbs.dto.QuestionDTO;
 import com.whoamizq.codebbs.enums.CategoryEnum;
 import com.whoamizq.codebbs.exception.CustomizeErrorCode;
@@ -9,6 +8,7 @@ import com.whoamizq.codebbs.exception.CustomizeException;
 import com.whoamizq.codebbs.model.Question;
 import com.whoamizq.codebbs.model.User;
 import com.whoamizq.codebbs.service.QuestionService;
+import com.whoamizq.codebbs.service.TagService;
 import com.whoamizq.codebbs.utils.I18nUtil;
 import jakarta.servlet.http.HttpSession;
 import org.apache.commons.lang3.StringUtils;
@@ -25,10 +25,12 @@ import java.util.Objects;
 public class PublishController {
 
     private final QuestionService questionService;
+    private final TagService tagService;
     private final I18nUtil i18nUtil;
 
-    public PublishController(QuestionService questionService, I18nUtil i18nUtil) {
+    public PublishController(QuestionService questionService, TagService tagService, I18nUtil i18nUtil) {
         this.questionService = questionService;
+        this.tagService = tagService;
         this.i18nUtil = i18nUtil;
     }
 
@@ -47,7 +49,7 @@ public class PublishController {
         model.addAttribute("tag", question.getTag());
         model.addAttribute("category", CategoryEnum.of(question.getCategory()).getCode());
         model.addAttribute("id", question.getId());
-        model.addAttribute("tags", TagCache.get());
+        model.addAttribute("tags", tagService.listGroupedTags());
         return "publish";
     }
 
@@ -57,7 +59,7 @@ public class PublishController {
             return "redirect:/login";
         }
         model.addAttribute("category", CategoryEnum.AI.getCode());
-        model.addAttribute("tags", TagCache.get());
+        model.addAttribute("tags", tagService.listGroupedTags());
         return "publish";
     }
 
@@ -77,7 +79,7 @@ public class PublishController {
         model.addAttribute("tag", tag);
         model.addAttribute("category", CategoryEnum.of(category).getCode());
         model.addAttribute("id", id);
-        model.addAttribute("tags", TagCache.get());
+        model.addAttribute("tags", tagService.listGroupedTags());
 
         User user = (User) session.getAttribute("user");
         if (user == null) {
@@ -102,7 +104,7 @@ public class PublishController {
         }
 
         String normalizedTag = tag.replace("，", ",").trim();
-        String invalid = TagCache.filterInvalid(normalizedTag);
+        String invalid = tagService.filterInvalid(normalizedTag);
         if (StringUtils.isNotBlank(invalid)) {
             model.addAttribute("error", i18nUtil.get("msg.publish.tag.invalid", invalid));
             return "publish";

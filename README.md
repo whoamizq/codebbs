@@ -42,7 +42,8 @@
 - **现代 AI 社区质感风 + 三态主题**：黑白高对比基调 + 柔和微彩语义分类点缀 + 网格流光 Hero + 实时社区 KPI 数据条；默认**跟随系统**自动适配浅色/深色主题，支持顶栏切换、`/` 快捷键聚焦搜索与**标题 + 正文联合检索**。
 - **成员公开主页与活跃榜单**：新增 `/user/{id}` 成员主页（简介、发文/获赞/浏览统计与分页作品），内置 **热门精选 Top 5**、**活跃贡献者榜（Top Contributors）** 与管理员专属黑金头像/曜金徽标。
 - **Markdown 创作、阅读与评论增强**：发帖支持工具栏、实时预览、按钮传图与 `Ctrl+V` 截图直贴；详情页支持**自动生成目录（TOC）**、**代码高亮 + 一键复制**、`marked` + `DOMPurify` 安全渲染，**评论区同样支持 Markdown 渲染与作者/管理员删评**。
-- **完整账号闭环、管理后台与 Redis 限流**：首次启动自动初始化默认管理员（`admin` / `admin123456`），支持本地注册/登录（BCrypt）、资料与头像上传（`/profile/settings`）、修改/找回密码、可选 GitHub OAuth、管理后台 `/admin`，以及基于 Redis 的 `@RateLimit` 接口防刷保护。
+- **完整账号闭环、管理后台、动态标签与 Redis 限流**：首次启动自动初始化默认管理员（`admin` / `admin123456`），支持本地注册/登录（BCrypt）、资料与头像上传（`/profile/settings`）、修改/找回密码、可选 GitHub OAuth、可选 SMTP 邮件通知、管理后台 `/admin`（帖子治理 / 成员管理 / **数据库动态标签管理**），以及基于 Redis 的 `@RateLimit` 接口防刷保护。
+- **可选 OpenAI 兼容 AI 助手**：支持接入 DeepSeek、OpenAI、OpenRouter 或本地 Ollama（默认关闭，配置环境变量即启用），提供**文章一键 AI 总结（TL;DR + Redis 24h 缓存）**与发帖页 **AI 智能推荐标签**。
 - **单 JAR 一键部署 + 三合一可插拔存储**：默认端口 `18181`，Thymeleaf + WebJars 全内嵌无外部 CDN 依赖；支持 **MySQL `LONGBLOB`（默认 `mysql`）**、**本地目录（`local`）** 与 **S3 / MinIO / OSS / R2（`s3`）**。
 
 ---
@@ -69,7 +70,7 @@ docker compose up -d
 .\mvnw.cmd spring-boot:run
 ```
 
-首次启动会自动通过 Flyway 执行 `V1`–`V3` 建表并初始化默认管理员账号：
+首次启动会自动通过 Flyway 执行 `V1`–`V4` 建表并初始化默认管理员与社区标签：
 - 访问地址：`http://localhost:18181`（切换语言可点击顶栏 `EN / 中文`，或直接访问 `?lang=en` / `?lang=zh`）
 - 默认管理员：`admin` / `admin123456`（管理后台：`http://localhost:18181/admin`，**上线前请务必修改密码**）
 
@@ -105,6 +106,12 @@ java -jar target/codebbs-1.0.0-SNAPSHOT.jar
 | `STORAGE_S3_ENDPOINT` / `STORAGE_S3_BUCKET` | 空 | S3 / MinIO / OSS / R2 端点与桶名 |
 | `STORAGE_S3_ACCESS_KEY` / `STORAGE_S3_SECRET_KEY` | 空 | S3 兼容存储密钥 |
 | `STORAGE_S3_PUBLIC_URL_PREFIX` | 空 | S3 对外访问域名前缀 |
+| `MAIL_ENABLED` / `MAIL_HOST` / `MAIL_PORT` | `false` / 空 / `587` | 可选 SMTP 邮件通知开关与服务器（找回密码 + 新回复异步提醒） |
+| `MAIL_USERNAME` / `MAIL_PASSWORD` / `MAIL_FROM` | 空 / `noreply@codebbs.local` | SMTP 发件账号、授权码与发件人地址 |
+| `APP_BASE_URL` | `http://localhost:18181` | 邮件中生成的站内绝对链接前缀 |
+| `AI_ENABLED` | `false` | 可选 AI 助手开关（开启后显示文章 AI 总结 & 发帖推荐标签） |
+| `AI_BASE_URL` / `AI_MODEL` | `https://api.deepseek.com/v1` / `deepseek-chat` | 兼容 OpenAI 协议的接口地址与模型名（支持 DeepSeek / OpenAI / Ollama） |
+| `AI_API_KEY` | 空 | 模型 API Key（本地 Ollama 可留空） |
 
 ---
 

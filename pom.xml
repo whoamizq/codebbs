@@ -78,6 +78,12 @@
             <artifactId>flyway-mysql</artifactId>
         </dependency>
 
+        <!-- Optional SMTP Email Notifications -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-mail</artifactId>
+        </dependency>
+
         <!-- Optional S3 / MinIO / OSS / R2 Object Storage -->
         <dependency>
             <groupId>software.amazon.awssdk</groupId>

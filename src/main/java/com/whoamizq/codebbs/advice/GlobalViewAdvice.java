@@ -31,6 +31,11 @@ public class GlobalViewAdvice {
         return appProperties.getGithub().isEnabled();
     }
 
+    @ModelAttribute("aiEnabled")
+    public boolean aiEnabled() {
+        return appProperties.getAi().isReady();
+    }
+
     @ModelAttribute("allCategories")
     public List<CategoryEnum> allCategories() {
         return CategoryEnum.all();

@@ -927,6 +927,42 @@ a {
     font-size: 0.82rem;
 }
 
+/* Optional AI Assistant Controls */
+.cb-btn-ai {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    border-radius: 8px;
+    font-weight: 600;
+    border: 1px solid rgba(99, 102, 241, 0.38);
+    background: linear-gradient(135deg, rgba(99, 102, 241, 0.12), rgba(6, 182, 212, 0.12));
+    color: var(--cb-brand);
+    cursor: pointer;
+    transition: all 0.16s ease;
+}
+
+.cb-btn-ai:hover:not(:disabled) {
+    border-color: var(--cb-brand);
+    background: linear-gradient(135deg, rgba(99, 102, 241, 0.22), rgba(6, 182, 212, 0.20));
+    transform: translateY(-1px);
+}
+
+.cb-btn-ai:disabled {
+    opacity: 0.65;
+    cursor: wait;
+}
+
+.cb-ai-summary-card {
+    border-radius: 12px;
+    border: 1px solid rgba(99, 102, 241, 0.32);
+    background: linear-gradient(135deg, rgba(99, 102, 241, 0.06), rgba(6, 182, 212, 0.05));
+}
+
+[data-theme="dark"] .cb-ai-summary-card {
+    border-color: rgba(129, 140, 248, 0.35);
+    background: linear-gradient(135deg, rgba(99, 102, 241, 0.13), rgba(6, 182, 212, 0.10));
+}
+
 /* Markdown Editor */
 .cb-editor-toolbar {
     background-color: var(--cb-surface-subtle);

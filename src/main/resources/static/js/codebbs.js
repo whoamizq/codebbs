@@ -303,6 +303,82 @@
         }
     };
 
+    window.generateAiSummary = async function (btn) {
+        const id = btn.getAttribute('data-id');
+        const lang = btn.getAttribute('data-lang') || 'en';
+        const card = document.getElementById('ai-summary-card');
+        const body = document.getElementById('ai-summary-body');
+        const meta = document.getElementById('ai-summary-meta');
+        if (!id || !card || !body) return;
+
+        card.classList.remove('d-none');
+        if (card.dataset.loaded === 'true') return;
+
+        btn.disabled = true;
+        body.innerHTML = `<span class="cb-muted small">${escapeHtml(t('aiSummaryLoading', 'Generating AI summary...'))}</span>`;
+        try {
+            const resp = await fetch(`/api/ai/summarize/${id}?lang=${encodeURIComponent(lang)}`, {
+                method: 'POST',
+                headers: { 'Accept': 'application/json' }
+            });
+            const data = await resp.json();
+            if (data.code === 200 && data.data && data.data.summary) {
+                body.innerHTML = renderMarkdown(data.data.summary);
+                if (meta) {
+                    const cachedBadge = data.data.cached ? ` · ${t('aiCached', 'Cached')}` : '';
+                    meta.textContent = `${data.data.model || ''}${cachedBadge}`;
+                }
+                card.dataset.loaded = 'true';
+            } else {
+                body.innerHTML = `<span class="text-danger small">${escapeHtml(data.message || t('networkError', 'Request failed'))}</span>`;
+            }
+        } catch {
+            body.innerHTML = `<span class="text-danger small">${escapeHtml(t('networkError', 'Network request failed'))}</span>`;
+        } finally {
+            btn.disabled = false;
+        }
+    };
+
+    window.suggestAiTags = async function (btn) {
+        const titleEl = document.getElementById('title');
+        const descEl = document.getElementById('description');
+        const tagInput = document.getElementById('tag');
+        if (!tagInput) return;
+
+        const origHtml = btn.innerHTML;
+        btn.disabled = true;
+        btn.innerHTML = `<i class="bi bi-hourglass-split"></i><span>${escapeHtml(t('aiSuggestLoading', 'Analyzing...'))}</span>`;
+        try {
+            const resp = await fetch('/api/ai/suggest-tags', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+                body: JSON.stringify({
+                    title: titleEl ? titleEl.value : '',
+                    content: descEl ? descEl.value : ''
+                })
+            });
+            const data = await resp.json();
+            if (data.code === 200 && data.data && Array.isArray(data.data.tags)) {
+                if (data.data.tags.length === 0) {
+                    alert(t('aiSuggestEmpty', 'No matching tags found.'));
+                } else {
+                    const current = tagInput.value.replace(/，/g, ',').split(',').map((s) => s.trim()).filter(Boolean);
+                    data.data.tags.forEach((tag) => {
+                        if (!current.includes(tag)) current.push(tag);
+                    });
+                    tagInput.value = current.join(',');
+                }
+            } else {
+                alert(data.message || t('networkError', 'Request failed'));
+            }
+        } catch {
+            alert(t('networkError', 'Network request failed'));
+        } finally {
+            btn.disabled = false;
+            btn.innerHTML = origHtml;
+        }
+    };
+
     window.toggleLike = async function (btn) {
         const commentId = btn.getAttribute('data-id');
         if (!commentId) return;

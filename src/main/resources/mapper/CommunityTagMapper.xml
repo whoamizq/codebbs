@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.whoamizq.codebbs.mapper.CommunityTagMapper">
+    <resultMap id="BaseResultMap" type="com.whoamizq.codebbs.model.CommunityTag">
+        <id column="id" jdbcType="BIGINT" property="id"/>
+        <result column="name" jdbcType="VARCHAR" property="name"/>
+        <result column="category_key" jdbcType="VARCHAR" property="categoryKey"/>
+        <result column="sort_order" jdbcType="INTEGER" property="sortOrder"/>
+        <result column="gmt_create" jdbcType="BIGINT" property="gmtCreate"/>
+    </resultMap>
+
+    <select id="selectAllOrdered" resultMap="BaseResultMap">
+        select id, name, category_key, sort_order, gmt_create
+        from community_tag
+        order by sort_order asc, id asc
+    </select>
+
+    <select id="selectByName" parameterType="java.lang.String" resultMap="BaseResultMap">
+        select id, name, category_key, sort_order, gmt_create
+        from community_tag
+        where name = #{name,jdbcType=VARCHAR}
+        limit 1
+    </select>
+
+    <insert id="insert" parameterType="com.whoamizq.codebbs.model.CommunityTag" useGeneratedKeys="true" keyProperty="id">
+        insert into community_tag (name, category_key, sort_order, gmt_create)
+        values (#{name,jdbcType=VARCHAR}, #{categoryKey,jdbcType=VARCHAR},
+                #{sortOrder,jdbcType=INTEGER}, #{gmtCreate,jdbcType=BIGINT})
+    </insert>
+
+    <delete id="deleteById" parameterType="java.lang.Long">
+        delete from community_tag where id = #{id,jdbcType=BIGINT}
+    </delete>
+</mapper>
