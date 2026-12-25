@@ -93,6 +93,26 @@
                 </tbody>
             </table>
         </div>
+        <nav aria-label="Posts pagination" class="mt-3" th:if="${pagination.totalPage > 1}">
+            <ul class="pagination pagination-sm justify-content-center mb-0">
+                <li class="page-item" th:if="${pagination.showFirstPage}">
+                    <a class="page-link" th:href="@{/admin(tab='posts',page=1)}">&laquo;</a>
+                </li>
+                <li class="page-item" th:if="${pagination.showPrevious}">
+                    <a class="page-link" th:href="@{/admin(tab='posts',page=${pagination.page - 1})}">&lsaquo;</a>
+                </li>
+                <li class="page-item" th:each="p : ${pagination.pages}"
+                    th:classappend="${pagination.page == p} ? 'active'">
+                    <a class="page-link" th:href="@{/admin(tab='posts',page=${p})}" th:text="${p}">1</a>
+                </li>
+                <li class="page-item" th:if="${pagination.showNext}">
+                    <a class="page-link" th:href="@{/admin(tab='posts',page=${pagination.page + 1})}">&rsaquo;</a>
+                </li>
+                <li class="page-item" th:if="${pagination.showEndPage}">
+                    <a class="page-link" th:href="@{/admin(tab='posts',page=${pagination.totalPage})}">&raquo;</a>
+                </li>
+            </ul>
+        </nav>
     </div>
 
     <div class="cb-card p-3" th:if="${tab == 'users'}">
@@ -131,7 +151,7 @@
                                     th:text="${u.admin ? #messages.msg('admin.role.demote') : #messages.msg('admin.role.promote')}">Role</button>
                         </form>
                         <form th:action="@{'/admin/users/' + ${u.id} + '/reset-password'}" method="post" class="d-inline"
-                              onsubmit="return confirm('Reset password for this user?');">
+                              onsubmit="return confirm(window.CB_I18N ? window.CB_I18N.resetPwdConfirm : 'Reset password for this user?');">
                             <button type="submit" class="cb-btn-ghost py-0 px-2 small" th:text="#{admin.reset.pwd}">Reset Password</button>
                         </form>
                     </td>
@@ -139,6 +159,26 @@
                 </tbody>
             </table>
         </div>
+        <nav aria-label="Users pagination" class="mt-3" th:if="${usersPagination != null && usersPagination.totalPage > 1}">
+            <ul class="pagination pagination-sm justify-content-center mb-0">
+                <li class="page-item" th:if="${usersPagination.showFirstPage}">
+                    <a class="page-link" th:href="@{/admin(tab='users',page=1)}">&laquo;</a>
+                </li>
+                <li class="page-item" th:if="${usersPagination.showPrevious}">
+                    <a class="page-link" th:href="@{/admin(tab='users',page=${usersPagination.page - 1})}">&lsaquo;</a>
+                </li>
+                <li class="page-item" th:each="p : ${usersPagination.pages}"
+                    th:classappend="${usersPagination.page == p} ? 'active'">
+                    <a class="page-link" th:href="@{/admin(tab='users',page=${p})}" th:text="${p}">1</a>
+                </li>
+                <li class="page-item" th:if="${usersPagination.showNext}">
+                    <a class="page-link" th:href="@{/admin(tab='users',page=${usersPagination.page + 1})}">&rsaquo;</a>
+                </li>
+                <li class="page-item" th:if="${usersPagination.showEndPage}">
+                    <a class="page-link" th:href="@{/admin(tab='users',page=${usersPagination.totalPage})}">&raquo;</a>
+                </li>
+            </ul>
+        </nav>
     </div>
 
     <div class="cb-card p-3" th:if="${tab == 'tags'}">
@@ -182,7 +222,7 @@
                     <td class="text-end cb-mono" th:text="${t.sortOrder}">100</td>
                     <td class="text-end text-nowrap">
                         <form th:action="@{'/admin/tags/' + ${t.id} + '/delete'}" method="post" class="d-inline"
-                              onsubmit="return confirm('Delete this tag?');">
+                              onsubmit="return confirm(window.CB_I18N ? window.CB_I18N.deleteTagConfirm : 'Delete this tag?');">
                             <button type="submit" class="cb-btn-ghost py-0 px-2 small text-danger" th:text="#{detail.delete}">Delete</button>
                         </form>
                     </td>

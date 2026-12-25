@@ -40,10 +40,13 @@
             aiSummaryLoading: /*[[#{ai.summary.loading}]]*/ 'Generating AI summary...',
             aiSuggestLoading: /*[[#{ai.suggest.tags.loading}]]*/ 'Analyzing draft...',
             aiSuggestEmpty: /*[[#{ai.suggest.tags.empty}]]*/ 'No matching tags found.',
-            aiCached: /*[[#{ai.summary.cached}]]*/ 'Cached'
+            aiCached: /*[[#{ai.summary.cached}]]*/ 'Cached',
+            resetPwdConfirm: /*[[#{js.admin.reset.pwd.confirm}]]*/ 'Reset password for this user?',
+            deleteTagConfirm: /*[[#{js.admin.delete.tag.confirm}]]*/ 'Delete this tag?'
         };
     </script>
     <link rel="icon" th:href="@{/images/logo.png}" type="image/png"/>
+    <link rel="alternate" type="application/rss+xml" th:title="${siteConfig.name + ' RSS Feed'}" th:href="@{/rss.xml}"/>
     <link rel="stylesheet" th:href="@{/webjars/bootstrap/css/bootstrap.min.css}"/>
     <link rel="stylesheet" th:href="@{/webjars/bootstrap-icons/font/bootstrap-icons.min.css}"/>
     <link rel="stylesheet" th:href="@{/css/codebbs.css}"/>

@@ -49,6 +49,7 @@ public class AppProperties {
     public static class Auth {
         private int resetTokenMinutes = 15;
         private boolean exposeResetLinkInPage = false;
+        private boolean cookieSecure = false;
     }
 
     @Data
@@ -57,6 +58,12 @@ public class AppProperties {
         private String subtitle = "Open-source AI & Engineering Community";
         private String footer = "CodeBBS · Open-Source AI & Tech Community";
         private String githubRepo = "https://github.com/whoamizq/codebbs";
+        private String baseUrl = "http://localhost:18181";
+
+        public String getNormalizedBaseUrl() {
+            String raw = StringUtils.defaultIfBlank(baseUrl, "http://localhost:18181").trim();
+            return raw.endsWith("/") ? raw.substring(0, raw.length() - 1) : raw;
+        }
     }
 
     @Data

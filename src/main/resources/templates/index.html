@@ -2,6 +2,17 @@
 <html xmlns:th="http://www.thymeleaf.org" th:lang="${currentLang}">
 <head>
     <title th:text="${siteConfig.name + ' - ' + #messages.msg('site.tagline')}">CodeBBS</title>
+    <meta name="description" th:content="#{site.hero.desc}"/>
+    <link rel="canonical" th:href="${siteBaseUrl + '/'}"/>
+    <meta property="og:site_name" th:content="${siteConfig.name}"/>
+    <meta property="og:type" content="website"/>
+    <meta property="og:title" th:content="${siteConfig.name + ' - ' + #messages.msg('site.tagline')}"/>
+    <meta property="og:description" th:content="#{site.hero.desc}"/>
+    <meta property="og:url" th:content="${siteBaseUrl + '/'}"/>
+    <meta property="og:image" th:content="${siteBaseUrl + '/images/logo.png'}"/>
+    <meta name="twitter:card" content="summary"/>
+    <meta name="twitter:title" th:content="${siteConfig.name + ' - ' + #messages.msg('site.tagline')}"/>
+    <meta name="twitter:description" th:content="#{site.hero.desc}"/>
     <th:block th:replace="~{import :: head}"></th:block>
 </head>
 <body>
@@ -16,7 +27,7 @@
                     <i class="bi bi-stars"></i>
                     <span th:text="#{site.hero.badge}">OPEN-SOURCE AI &amp; TECH COMMUNITY</span>
                 </div>
-                <h2 class="fw-bold mb-2" style="letter-spacing: -0.025em;" th:text="${siteConfig.name}">CodeBBS</h2>
+                <h1 class="h2 fw-bold mb-2" style="letter-spacing: -0.025em;" th:text="${siteConfig.name}">CodeBBS</h1>
                 <p class="cb-text-secondary mb-3" th:text="#{site.hero.desc}">AI Practice, Engineering Insights &amp; Problem Solving</p>
                 <div class="d-flex flex-wrap gap-2">
                     <a th:href="${session.user != null ? '/publish' : '/login'}" class="cb-btn-brand">

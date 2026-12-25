@@ -10,6 +10,7 @@ import com.whoamizq.codebbs.enums.CategoryEnum;
 import com.whoamizq.codebbs.enums.SortEnum;
 import com.whoamizq.codebbs.exception.CustomizeErrorCode;
 import com.whoamizq.codebbs.exception.CustomizeException;
+import com.whoamizq.codebbs.mapper.CommentExtMapper;
 import com.whoamizq.codebbs.mapper.QuestionExtMapper;
 import com.whoamizq.codebbs.mapper.QuestionMapper;
 import com.whoamizq.codebbs.mapper.QuestionReactionMapper;
@@ -20,6 +21,7 @@ import com.whoamizq.codebbs.model.QuestionReaction;
 import com.whoamizq.codebbs.model.User;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.BeanUtils;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -42,15 +44,26 @@ public class QuestionService {
     private final UserExtMapper userExtMapper;
     private final QuestionExtMapper questionExtMapper;
     private final QuestionReactionMapper questionReactionMapper;
+    private final CommentExtMapper commentExtMapper;
 
     public QuestionService(QuestionMapper questionMapper,
                            UserExtMapper userExtMapper,
                            QuestionExtMapper questionExtMapper,
                            QuestionReactionMapper questionReactionMapper) {
+        this(questionMapper, userExtMapper, questionExtMapper, questionReactionMapper, null);
+    }
+
+    @Autowired
+    public QuestionService(QuestionMapper questionMapper,
+                           UserExtMapper userExtMapper,
+                           QuestionExtMapper questionExtMapper,
+                           QuestionReactionMapper questionReactionMapper,
+                           CommentExtMapper commentExtMapper) {
         this.questionMapper = questionMapper;
         this.userExtMapper = userExtMapper;
         this.questionExtMapper = questionExtMapper;
         this.questionReactionMapper = questionReactionMapper;
+        this.commentExtMapper = commentExtMapper;
     }
 
     public PaginationDTO<QuestionDTO> list(Integer page, Integer size, String search, String tag, String category, String sort) {
@@ -163,6 +176,16 @@ public class QuestionService {
     public List<QuestionDTO> selectTopHot(int limit) {
         List<Question> top = questionExtMapper.selectTopHot(limit);
         return toQuestionDTOs(top);
+    }
+
+    public List<QuestionDTO> listLatestForFeed(int limit) {
+        int safeLimit = Math.max(1, Math.min(limit, 5000));
+        List<Question> latest = questionExtMapper.selectLatestForFeed(safeLimit);
+        return latest.stream().map(q -> {
+            QuestionDTO dto = new QuestionDTO();
+            BeanUtils.copyProperties(q, dto);
+            return dto;
+        }).collect(Collectors.toList());
     }
 
     public List<ContributorDTO> selectTopContributors(int limit) {
@@ -337,6 +360,10 @@ public class QuestionService {
         if (operator == null || (!Objects.equals(existing.getCreator(), operator.getId()) && !operator.isAdmin())) {
             throw new CustomizeException(CustomizeErrorCode.INVALID_OPERATION);
         }
+        if (commentExtMapper != null) {
+            commentExtMapper.deleteSubCommentsByQuestionId(questionId);
+            commentExtMapper.deleteTopCommentsByQuestionId(questionId);
+        }
         questionReactionMapper.deleteByQuestionId(questionId);
         questionExtMapper.deleteById(questionId);
     }
@@ -387,7 +414,7 @@ public class QuestionService {
 
     private User fallbackUser() {
         User u = new User();
-        u.setName("匿名用户");
+        u.setName("Anonymous");
         u.setAvatarUrl("/images/default-avatar.png");
         u.setRole("USER");
         return u;

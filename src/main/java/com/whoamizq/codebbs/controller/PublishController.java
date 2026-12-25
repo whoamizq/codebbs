@@ -117,6 +117,9 @@ public class PublishController {
         question.setCategory(CategoryEnum.of(category).getCode());
         question.setId(id);
         questionService.createOrUpdate(question, user);
+        if (question.getId() != null) {
+            return "redirect:/question/" + question.getId();
+        }
         return "redirect:/";
     }
 }

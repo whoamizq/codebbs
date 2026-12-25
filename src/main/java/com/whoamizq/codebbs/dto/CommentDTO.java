@@ -19,5 +19,6 @@ public class CommentDTO {
     private String content;
     private User user;
     private Integer status;
-    private Integer likedCount=0;
+    private Integer likedCount = 0;
+    private String renderedHtml;
 }

@@ -4,7 +4,7 @@
 
 ---
 
-## 已完成工单（V1 基础重构 + V2 视觉/国际化 + V3 社区体验 + V4 标签/邮件/AI 助手）
+## 已完成工单（V1 基础重构 + V2 视觉/国际化 + V3 社区体验 + V4 标签/邮件/AI + v1.0.0 开源闭环）
 
 | 工单号 | 模块 | 内容摘要 | 优先级 | 状态 |
 | --- | --- | --- | --- | --- |
@@ -23,17 +23,19 @@
 | **T-013** | 标签后台管理 | 新增 Flyway `V4` 建 `community_tag` 表并预置默认标签，支持管理员在 `/admin?tab=tags` 动态增删标签并内存缓存刷新 | P2 | ✅ 已完成 |
 | **T-014** | Redis 接口限流 | 基于 Redis 实现 `@RateLimit` + `RateLimitInterceptor`，保护登录、注册、找回密码、发帖、评论、上传与 AI 接口（Redis 异常时优雅降级放行） | P2 | ✅ 已完成 |
 | **T-015** | AI 辅助能力（可选） | 对接 OpenAI 兼容 API（DeepSeek / OpenAI / OpenRouter / Ollama），支持文章详情页**一键 AI 总结（TL;DR + Redis 24h 缓存）**与发帖页**AI 智能推荐标签** | P3 | ✅ 已完成 |
+| **T-016** | 服务端 Markdown 与 SEO/RSS | 引入 CommonMark (GFM) + Jsoup 服务端安全直出文章与评论 HTML；补齐语义化 `<h1>`、Open Graph / Canonical / JSON-LD，以及 `/robots.txt`、`/sitemap.xml`、`/rss.xml`、`/health` | P1 | ✅ 已完成 |
+| **T-017** | v1.0.0 开源闭环与安全加固 | Cookie 加固（`SameSite=Lax` + 可选 `Secure`）、删帖级联清理评论、管理后台帖子/成员分页、国际版默认文案收口、`.dockerignore` 与非 root `Dockerfile` 健康检查、`CONTRIBUTING.md` / `CHANGELOG.md` / Issue 模板 | P1 | ✅ 已完成 |
 
 ---
 
-## 待做与后续升级工单（Future Backlog）
+## 后续可选扩展（Optional Future Ideas）
 
-以下工单按优先级排序，欢迎开源贡献者按需认领：
+以下事项为开源社区长期演进的可选方向，不阻塞 `v1.0.0` 发布：
 
 | 工单号 | 模块 | 工单说明 | 优先级 | 状态 |
 | --- | --- | --- | --- | --- |
-| **T-016** | 多端登录扩展 | 支持微信扫码登录、Gitee / Google OAuth 扩展与多账号绑定解绑 | P3 | 🔲 待做 |
-| **T-017** | 自动化集成测试 | 基于 Testcontainers（MySQL + Redis）补充完整端到端 MockMvc 集成测试 | P3 | 🔲 待做 |
+| **T-018** | 多端登录扩展 | 支持 Google / Gitee / 微信扫码 OAuth 扩展与多账号绑定解绑 | P3 | 🔲 待做 |
+| **T-019** | 自动化集成测试 | 基于 Testcontainers（MySQL + Redis）补充完整端到端集成测试 | P3 | 🔲 待做 |
 
 ---
 

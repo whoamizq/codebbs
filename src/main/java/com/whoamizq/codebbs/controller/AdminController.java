@@ -47,7 +47,9 @@ public class AdminController {
         model.addAttribute("tab", tab);
         model.addAttribute("stats", questionService.getCommunityStats());
         if ("users".equals(tab)) {
-            model.addAttribute("users", userService.listUsers(page, 30));
+            PaginationDTO<User> usersPagination = userService.listUsersPaginated(page, 20);
+            model.addAttribute("usersPagination", usersPagination);
+            model.addAttribute("users", usersPagination.getData());
         } else if ("tags".equals(tab)) {
             model.addAttribute("communityTags", tagService.listAllTags());
             model.addAttribute("tagCategories", TagService.CATEGORY_KEYS);

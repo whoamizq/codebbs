@@ -2,6 +2,13 @@
 <html xmlns:th="http://www.thymeleaf.org" th:lang="${currentLang}">
 <head>
     <title th:text="${profileUser.name + ' - ' + #messages.msg('user.profile.title') + ' - ' + siteConfig.name}">Member Profile</title>
+    <meta name="description" th:content="${!#strings.isEmpty(profileUser.bio) ? profileUser.bio : (profileUser.name + ' - ' + siteConfig.name)}"/>
+    <link rel="canonical" th:href="${siteBaseUrl + '/user/' + profileUser.id}"/>
+    <meta property="og:site_name" th:content="${siteConfig.name}"/>
+    <meta property="og:type" content="profile"/>
+    <meta property="og:title" th:content="${profileUser.name + ' - ' + siteConfig.name}"/>
+    <meta property="og:description" th:content="${!#strings.isEmpty(profileUser.bio) ? profileUser.bio : (profileUser.name + ' - ' + siteConfig.name)}"/>
+    <meta property="og:url" th:content="${siteBaseUrl + '/user/' + profileUser.id}"/>
     <th:block th:replace="~{import :: head}"></th:block>
 </head>
 <body>
@@ -19,7 +26,7 @@
                          alt="avatar"/>
                     <div class="flex-grow-1 min-w-0">
                         <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
-                            <h3 class="fw-bold mb-0" style="letter-spacing: -0.02em;" th:text="${profileUser.name}">Member</h3>
+                            <h1 class="h3 fw-bold mb-0" style="letter-spacing: -0.02em;" th:text="${profileUser.name}">Member</h1>
                             <span class="cb-badge-admin" th:if="${profileUser.admin}">
                                 <i class="bi bi-award-fill"></i><span th:text="#{badge.admin}">ADMIN</span>
                             </span>

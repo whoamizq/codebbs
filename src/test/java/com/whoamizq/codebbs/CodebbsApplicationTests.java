@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.whoamizq.codebbs.annotation.RateLimit;
 import com.whoamizq.codebbs.cache.TagCache;
 import com.whoamizq.codebbs.config.AppProperties;
+import com.whoamizq.codebbs.controller.SeoController;
 import com.whoamizq.codebbs.dto.PaginationDTO;
 import com.whoamizq.codebbs.dto.QuestionDTO;
 import com.whoamizq.codebbs.enums.CategoryEnum;
@@ -19,16 +20,19 @@ import com.whoamizq.codebbs.mapper.NotificationMapper;
 import com.whoamizq.codebbs.mapper.PasswordResetTokenMapper;
 import com.whoamizq.codebbs.mapper.QuestionExtMapper;
 import com.whoamizq.codebbs.mapper.QuestionMapper;
+import com.whoamizq.codebbs.mapper.QuestionReactionMapper;
 import com.whoamizq.codebbs.mapper.UserExtMapper;
 import com.whoamizq.codebbs.mapper.UserMapper;
 import com.whoamizq.codebbs.model.Comment;
 import com.whoamizq.codebbs.model.CommunityTag;
 import com.whoamizq.codebbs.model.FileStorage;
 import com.whoamizq.codebbs.model.PasswordResetToken;
+import com.whoamizq.codebbs.model.Question;
 import com.whoamizq.codebbs.model.User;
 import com.whoamizq.codebbs.service.AiAssistantService;
 import com.whoamizq.codebbs.service.CommentService;
 import com.whoamizq.codebbs.service.EmailService;
+import com.whoamizq.codebbs.service.MarkdownService;
 import com.whoamizq.codebbs.service.QuestionService;
 import com.whoamizq.codebbs.service.TagService;
 import com.whoamizq.codebbs.service.UserService;
@@ -48,6 +52,8 @@ import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.method.HandlerMethod;
 
 import java.io.ByteArrayInputStream;
@@ -69,6 +75,10 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 class CodebbsApplicationTests {
 
@@ -112,7 +122,15 @@ class CodebbsApplicationTests {
 
         QuestionDTO dto = new QuestionDTO();
         dto.setDescription("## 标题\n这是一篇关于 **Prompt** 的实践分享\n```java\nSystem.out.println(\"hi\");\n```");
-        assertThat(dto.getExcerpt()).contains("Prompt").contains("[代码片段]").doesNotContain("##");
+        try {
+            LocaleContextHolder.setLocale(Locale.SIMPLIFIED_CHINESE);
+            assertThat(dto.getExcerpt()).contains("Prompt").contains("[代码片段]").doesNotContain("##");
+
+            LocaleContextHolder.setLocale(Locale.ENGLISH);
+            assertThat(dto.getExcerpt()).contains("Prompt").contains("[code]").doesNotContain("##");
+        } finally {
+            LocaleContextHolder.resetLocaleContext();
+        }
         assertThat(dto.getReadingMinutes()).isEqualTo(1);
     }
 
@@ -410,5 +428,133 @@ class CodebbsApplicationTests {
         verify(mailSender).send(captor.capture());
         assertThat(captor.getValue().getTo()).containsExactly("a@b.com");
         assertThat(captor.getValue().getText()).contains("https://codebbs.io/reset-password?token=abc");
+    }
+
+    @Test
+    void markdownServiceRendersGfmAndStripsXss() {
+        MarkdownService markdownService = new MarkdownService();
+        String md = """
+                ## Overview
+                Use ~~old~~ **new** [Docs](https://example.com/guide) and ![shot](/files/demo.png)
+
+                ```java
+                System.out.println("ok");
+                ```
+
+                <script>alert('xss')</script>
+
+                <img src=x onerror=alert(1)>
+
+                [bad](javascript:alert(1))
+                """;
+        String html = markdownService.renderToSafeHtml(md);
+
+        assertThat(html).contains("<h2>Overview</h2>");
+        assertThat(html).contains("<del>old</del>");
+        assertThat(html).contains("<strong>new</strong>");
+        assertThat(html).contains("class=\"language-java\"");
+        assertThat(html).contains("src=\"/files/demo.png\"").contains("loading=\"lazy\"");
+        assertThat(html).contains("href=\"https://example.com/guide\"")
+                .contains("rel=\"nofollow noopener noreferrer\"")
+                .contains("target=\"_blank\"");
+        org.jsoup.nodes.Document parsed = org.jsoup.Jsoup.parseBodyFragment(html);
+        assertThat(parsed.select("script")).isEmpty();
+        assertThat(parsed.select("[onerror]")).isEmpty();
+        assertThat(parsed.select("a[href^=javascript:]")).isEmpty();
+        assertThat(html).doesNotContain("<script").doesNotContain("href=\"javascript:");
+    }
+
+    @Test
+    void seoControllerServesRobotsSitemapRssAndHealth() throws Exception {
+        QuestionService questionService = mock(QuestionService.class);
+        AppProperties props = new AppProperties();
+        props.getSite().setName("CodeBBS");
+        props.getSite().setBaseUrl("https://codebbs.dev/");
+
+        QuestionDTO sample = new QuestionDTO();
+        sample.setId(42L);
+        sample.setTitle("Spring Boot 3 & AI <Guide>");
+        sample.setDescription("Hello **world**");
+        sample.setGmtCreate(1_735_100_000_000L);
+        sample.setGmtModified(1_735_100_000_000L);
+        when(questionService.listLatestForFeed(1000)).thenReturn(List.of(sample));
+        when(questionService.listLatestForFeed(20)).thenReturn(List.of(sample));
+
+        MockMvc mockMvc = MockMvcBuilders.standaloneSetup(new SeoController(questionService, props)).build();
+
+        mockMvc.perform(get("/robots.txt"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Disallow: /admin")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Sitemap: https://codebbs.dev/sitemap.xml")));
+
+        mockMvc.perform(get("/sitemap.xml"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("https://codebbs.dev/question/42")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("https://codebbs.dev/?category=ai")));
+
+        mockMvc.perform(get("/rss.xml"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("<rss version=\"2.0\"")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Spring Boot 3 &amp; AI &lt;Guide&gt;")));
+
+        mockMvc.perform(get("/health"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("UP"))
+                .andExpect(jsonPath("$.app").value("CodeBBS"));
+    }
+
+    @Test
+    void questionServiceDeleteCascadesCommentsAndEnforcesOwnership() {
+        QuestionMapper questionMapper = mock(QuestionMapper.class);
+        UserExtMapper userExtMapper = mock(UserExtMapper.class);
+        QuestionExtMapper questionExtMapper = mock(QuestionExtMapper.class);
+        QuestionReactionMapper reactionMapper = mock(QuestionReactionMapper.class);
+        CommentExtMapper commentExtMapper = mock(CommentExtMapper.class);
+
+        QuestionService service = new QuestionService(
+                questionMapper, userExtMapper, questionExtMapper, reactionMapper, commentExtMapper);
+
+        Question q = new Question();
+        q.setId(88L);
+        q.setCreator(10L);
+        when(questionExtMapper.selectFullById(88L)).thenReturn(q);
+
+        User stranger = new User();
+        stranger.setId(99L);
+        stranger.setRole("USER");
+        assertThatThrownBy(() -> service.deleteQuestion(88L, stranger))
+                .isInstanceOf(CustomizeException.class)
+                .extracting("code")
+                .isEqualTo(CustomizeErrorCode.INVALID_OPERATION.getCode());
+
+        User owner = new User();
+        owner.setId(10L);
+        owner.setRole("USER");
+        service.deleteQuestion(88L, owner);
+
+        verify(commentExtMapper).deleteSubCommentsByQuestionId(88L);
+        verify(commentExtMapper).deleteTopCommentsByQuestionId(88L);
+        verify(reactionMapper).deleteByQuestionId(88L);
+        verify(questionExtMapper).deleteById(88L);
+    }
+
+    @Test
+    void userServicePaginatesUsersCleanly() {
+        UserMapper userMapper = mock(UserMapper.class);
+        UserExtMapper userExtMapper = mock(UserExtMapper.class);
+        PasswordResetTokenMapper tokenMapper = mock(PasswordResetTokenMapper.class);
+        AppProperties props = new AppProperties();
+        UserService userService = new UserService(userMapper, userExtMapper, tokenMapper, props);
+
+        when(userExtMapper.countAllUsers()).thenReturn(45L);
+        User u = new User();
+        u.setId(1L);
+        u.setName("Alice");
+        when(userExtMapper.selectAllUsers(20, 20)).thenReturn(List.of(u));
+
+        PaginationDTO<User> page = userService.listUsersPaginated(2, 20);
+        assertThat(page.getPage()).isEqualTo(2);
+        assertThat(page.getTotalPage()).isEqualTo(3);
+        assertThat(page.getData()).hasSize(1);
     }
 }

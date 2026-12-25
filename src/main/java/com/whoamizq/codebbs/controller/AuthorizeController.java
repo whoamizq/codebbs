@@ -8,12 +8,13 @@ import com.whoamizq.codebbs.model.User;
 import com.whoamizq.codebbs.provider.GithubProvider;
 import com.whoamizq.codebbs.service.UserService;
 import com.whoamizq.codebbs.utils.I18nUtil;
-import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.ResponseCookie;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -21,6 +22,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.util.UriComponentsBuilder;
 
+import java.time.Duration;
 import java.util.UUID;
 
 /**
@@ -250,11 +252,7 @@ public class AuthorizeController {
             user.setBio(githubUser.getBio());
             userService.createOrUpdateGithubUser(user);
 
-            Cookie cookie = new Cookie("token", token);
-            cookie.setPath("/");
-            cookie.setHttpOnly(true);
-            cookie.setMaxAge(COOKIE_MAX_AGE_SECONDS);
-            response.addCookie(cookie);
+            addAuthCookie(response, token, COOKIE_MAX_AGE_SECONDS);
             return "redirect:/";
         }
 
@@ -268,20 +266,23 @@ public class AuthorizeController {
         if (session != null) {
             session.invalidate();
         }
-        Cookie cookie = new Cookie("token", "");
-        cookie.setPath("/");
-        cookie.setHttpOnly(true);
-        cookie.setMaxAge(0);
-        response.addCookie(cookie);
+        addAuthCookie(response, "", 0);
         return "redirect:/";
     }
 
     private void establishSession(User user, HttpSession session, HttpServletResponse response) {
         session.setAttribute("user", user);
-        Cookie cookie = new Cookie("token", user.getToken());
-        cookie.setPath("/");
-        cookie.setHttpOnly(true);
-        cookie.setMaxAge(COOKIE_MAX_AGE_SECONDS);
-        response.addCookie(cookie);
+        addAuthCookie(response, user.getToken(), COOKIE_MAX_AGE_SECONDS);
+    }
+
+    private void addAuthCookie(HttpServletResponse response, String token, int maxAgeSeconds) {
+        ResponseCookie cookie = ResponseCookie.from("token", StringUtils.defaultString(token))
+                .httpOnly(true)
+                .secure(appProperties.getAuth().isCookieSecure())
+                .sameSite("Lax")
+                .path("/")
+                .maxAge(Duration.ofSeconds(maxAgeSeconds))
+                .build();
+        response.addHeader(HttpHeaders.SET_COOKIE, cookie.toString());
     }
 }

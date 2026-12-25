@@ -2,6 +2,18 @@
 <html xmlns:th="http://www.thymeleaf.org" th:lang="${currentLang}">
 <head>
     <title th:text="${question.title + ' - ' + siteConfig.name}">Article</title>
+    <meta name="description" th:content="${!#strings.isEmpty(seoDescription) ? seoDescription : #messages.msg('site.hero.desc')}"/>
+    <link rel="canonical" th:href="${canonicalUrl}"/>
+    <meta property="og:site_name" th:content="${siteConfig.name}"/>
+    <meta property="og:type" content="article"/>
+    <meta property="og:title" th:content="${question.title}"/>
+    <meta property="og:description" th:content="${!#strings.isEmpty(seoDescription) ? seoDescription : #messages.msg('site.hero.desc')}"/>
+    <meta property="og:url" th:content="${canonicalUrl}"/>
+    <meta property="og:image" th:content="${siteBaseUrl + '/images/logo.png'}"/>
+    <meta name="twitter:card" content="summary"/>
+    <meta name="twitter:title" th:content="${question.title}"/>
+    <meta name="twitter:description" th:content="${!#strings.isEmpty(seoDescription) ? seoDescription : #messages.msg('site.hero.desc')}"/>
+    <script type="application/ld+json" th:utext="${questionJsonLd}"></script>
     <th:block th:replace="~{import :: head}"></th:block>
     <th:block th:replace="~{import :: markdown}"></th:block>
 </head>
@@ -39,7 +51,7 @@
                     </button>
                 </div>
 
-                <h3 class="fw-bold mb-3" style="letter-spacing: -0.02em;" th:text="${question.title}">Title</h3>
+                <h1 class="h3 fw-bold mb-3" style="letter-spacing: -0.02em;" th:text="${question.title}">Title</h1>
 
                 <div class="cb-muted small d-flex flex-wrap align-items-center gap-3 pb-3 border-bottom cb-mono">
                     <span class="d-inline-flex align-items-center gap-1">
@@ -92,8 +104,7 @@
                     <div id="ai-summary-body" class="markdown-body cb-comment-markdown"></div>
                 </div>
 
-                <textarea id="question-markdown-source" class="d-none" th:text="${question.description}"></textarea>
-                <div id="question-markdown-view" class="markdown-body my-4"></div>
+                <div id="question-markdown-view" class="markdown-body my-4" data-ssr="true" th:utext="${questionHtml}"></div>
 
                 <div class="pt-3 border-top d-flex flex-wrap justify-content-between align-items-center gap-3">
                     <div th:if="${question.tag != null && !#strings.isEmpty(question.tag)}">
@@ -158,8 +169,7 @@
                                 </span>
                                 <span class="cb-muted small cb-mono" th:text="${#dates.format(comment.gmtCreate,'yyyy-MM-dd HH:mm')}"></span>
                             </div>
-                            <textarea class="d-none cb-comment-source" th:text="${comment.content}"></textarea>
-                            <div class="markdown-body cb-comment-markdown mb-2"></div>
+                            <div class="markdown-body cb-comment-markdown mb-2" data-ssr="true" th:utext="${comment.renderedHtml}"></div>
 
                             <div class="d-flex align-items-center gap-2">
                                 <button type="button" class="cb-action-btn"

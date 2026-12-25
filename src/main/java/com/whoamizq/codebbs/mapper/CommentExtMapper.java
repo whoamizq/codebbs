@@ -11,4 +11,8 @@ public interface CommentExtMapper {
     int updateLikeCount(@Param("id") Long id, @Param("likeCount") Long likeCount);
 
     int deleteSubCommentsByParentId(@Param("parentId") Long parentId);
+
+    int deleteSubCommentsByQuestionId(@Param("questionId") Long questionId);
+
+    int deleteTopCommentsByQuestionId(@Param("questionId") Long questionId);
 }

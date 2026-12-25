@@ -1,5 +1,6 @@
 package com.whoamizq.codebbs.controller;
 
+import com.whoamizq.codebbs.config.AppProperties;
 import com.whoamizq.codebbs.dto.PaginationDTO;
 import com.whoamizq.codebbs.model.User;
 import com.whoamizq.codebbs.service.NotificationService;
@@ -7,11 +8,12 @@ import com.whoamizq.codebbs.service.QuestionService;
 import com.whoamizq.codebbs.service.UserService;
 import com.whoamizq.codebbs.storage.StorageProvider;
 import com.whoamizq.codebbs.utils.I18nUtil;
-import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.ResponseCookie;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -21,6 +23,8 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import java.time.Duration;
+
 @Controller
 @Slf4j
 public class ProfileController {
@@ -29,17 +33,20 @@ public class ProfileController {
     private final QuestionService questionService;
     private final UserService userService;
     private final StorageProvider storageProvider;
+    private final AppProperties appProperties;
     private final I18nUtil i18nUtil;
 
     public ProfileController(NotificationService notificationService,
                              QuestionService questionService,
                              UserService userService,
                              StorageProvider storageProvider,
+                             AppProperties appProperties,
                              I18nUtil i18nUtil) {
         this.notificationService = notificationService;
         this.questionService = questionService;
         this.userService = userService;
         this.storageProvider = storageProvider;
+        this.appProperties = appProperties;
         this.i18nUtil = i18nUtil;
     }
 
@@ -165,11 +172,14 @@ public class ProfileController {
         if (freshUser != null) {
             session.setAttribute("user", freshUser);
         }
-        Cookie cookie = new Cookie("token", newToken);
-        cookie.setPath("/");
-        cookie.setHttpOnly(true);
-        cookie.setMaxAge(60 * 60 * 24 * 30);
-        response.addCookie(cookie);
+        ResponseCookie cookie = ResponseCookie.from("token", newToken)
+                .httpOnly(true)
+                .secure(appProperties.getAuth().isCookieSecure())
+                .sameSite("Lax")
+                .path("/")
+                .maxAge(Duration.ofDays(30))
+                .build();
+        response.addHeader(HttpHeaders.SET_COOKIE, cookie.toString());
 
         redirectAttributes.addFlashAttribute("passwordSuccess", i18nUtil.get("msg.profile.password.updated"));
         return "redirect:/profile/settings";

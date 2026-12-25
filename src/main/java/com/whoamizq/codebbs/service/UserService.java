@@ -1,6 +1,7 @@
 package com.whoamizq.codebbs.service;
 
 import com.whoamizq.codebbs.config.AppProperties;
+import com.whoamizq.codebbs.dto.PaginationDTO;
 import com.whoamizq.codebbs.mapper.PasswordResetTokenMapper;
 import com.whoamizq.codebbs.mapper.UserExtMapper;
 import com.whoamizq.codebbs.mapper.UserMapper;
@@ -65,10 +66,10 @@ public class UserService {
         User admin = new User();
         admin.setUsername(username.trim());
         admin.setPasswordHash(passwordEncoder.encode(rawPassword));
-        admin.setName(StringUtils.defaultIfBlank(name, "社区管理员").trim());
+        admin.setName(StringUtils.defaultIfBlank(name, "Community Admin").trim());
         admin.setEmail(StringUtils.trimToNull(email));
         admin.setRole("ADMIN");
-        admin.setBio("站点管理员，欢迎交流 AI 实践与开发问题");
+        admin.setBio("Community administrator");
         admin.setToken(UUID.randomUUID().toString());
         admin.setAvatarUrl("/images/admin-avatar.png");
         admin.setGmtCreate(now);
@@ -82,7 +83,7 @@ public class UserService {
         userExample.createCriteria().andAccountIdEqualTo(user.getAccountId());
         List<User> users = userMapper.selectByExample(userExample);
         long now = System.currentTimeMillis();
-        String safeName = StringUtils.defaultIfBlank(user.getName(), "GitHub 用户");
+        String safeName = StringUtils.defaultIfBlank(user.getName(), "GitHub User");
         String safeAvatar = StringUtils.defaultIfBlank(user.getAvatarUrl(), "/images/default-avatar.png");
 
         if (users.isEmpty()) {
@@ -252,6 +253,25 @@ public class UserService {
         int safeSize = Math.max(1, Math.min(size, 50));
         int offset = Math.max(0, (page - 1) * safeSize);
         return userExtMapper.selectAllUsers(offset, safeSize);
+    }
+
+    public PaginationDTO<User> listUsersPaginated(int page, int size) {
+        int safeSize = Math.max(1, Math.min(size, 50));
+        int safePage = Math.max(1, page);
+        long totalCount = userExtMapper.countAllUsers();
+        int totalPage = totalCount == 0 ? 0 : (int) ((totalCount + safeSize - 1) / safeSize);
+        if (totalPage > 0 && safePage > totalPage) {
+            safePage = totalPage;
+        }
+        PaginationDTO<User> pagination = new PaginationDTO<>();
+        pagination.setPagination(totalPage, safePage);
+        if (totalPage == 0) {
+            pagination.setData(List.of());
+            return pagination;
+        }
+        int offset = (safePage - 1) * safeSize;
+        pagination.setData(userExtMapper.selectAllUsers(offset, safeSize));
+        return pagination;
     }
 
     public boolean toggleAdminRole(Long targetUserId, Long operatorUserId) {

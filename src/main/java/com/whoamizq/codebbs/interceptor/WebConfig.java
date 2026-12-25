@@ -32,7 +32,8 @@ public class WebConfig implements WebMvcConfigurer {
     public void addInterceptors(InterceptorRegistry registry) {
         registry.addInterceptor(localeChangeInterceptor)
                 .addPathPatterns("/**")
-                .excludePathPatterns("/css/**", "/js/**", "/images/**", "/uploads/**", "/files/**", "/webjars/**");
+                .excludePathPatterns("/css/**", "/js/**", "/images/**", "/uploads/**", "/files/**", "/webjars/**",
+                        "/robots.txt", "/sitemap.xml", "/rss.xml", "/health");
 
         registry.addInterceptor(sessionInterceptor)
                 .addPathPatterns("/**")
@@ -45,6 +46,10 @@ public class WebConfig implements WebMvcConfigurer {
                         "/files/**",
                         "/webjars/**",
                         "/favicon.ico",
+                        "/robots.txt",
+                        "/sitemap.xml",
+                        "/rss.xml",
+                        "/health",
                         "/error"
                 );
 
@@ -59,6 +64,10 @@ public class WebConfig implements WebMvcConfigurer {
                         "/files/**",
                         "/webjars/**",
                         "/favicon.ico",
+                        "/robots.txt",
+                        "/sitemap.xml",
+                        "/rss.xml",
+                        "/health",
                         "/error"
                 );
     }

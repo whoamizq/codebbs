@@ -3,7 +3,7 @@ server:
 
 spring:
   profiles:
-    active: local
+    active: ${SPRING_PROFILES_ACTIVE:local}
   application:
     name: codebbs
   datasource:
@@ -65,6 +65,7 @@ app:
     subtitle: ${SITE_SUBTITLE:Open-source AI & Engineering Community}
     footer: ${SITE_FOOTER:CodeBBS · Open-Source AI & Tech Community}
     github-repo: ${SITE_GITHUB_REPO:https://github.com/whoamizq/codebbs}
+    base-url: ${APP_BASE_URL:http://localhost:18181}
   github:
     client-id: ${GITHUB_CLIENT_ID:}
     client-secret: ${GITHUB_CLIENT_SECRET:}
@@ -73,12 +74,14 @@ app:
     enabled: ${ADMIN_INIT_ENABLED:true}
     username: ${ADMIN_USERNAME:admin}
     password: ${ADMIN_PASSWORD:admin123456}
-    name: ${ADMIN_NAME:社区管理员}
+    name: ${ADMIN_NAME:Community Admin}
     email: ${ADMIN_EMAIL:admin@codebbs.local}
   auth:
     reset-token-minutes: 15
     # Development helper: keep false in production; reset link is always logged on server
     expose-reset-link-in-page: ${AUTH_EXPOSE_RESET_LINK:false}
+    # Set true when deployed behind HTTPS
+    cookie-secure: ${AUTH_COOKIE_SECURE:false}
   mail:
     enabled: ${MAIL_ENABLED:false}
     from: ${MAIL_FROM:noreply@codebbs.local}

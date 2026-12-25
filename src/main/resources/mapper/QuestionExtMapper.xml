@@ -123,6 +123,13 @@
         limit #{limit}
     </select>
 
+    <select id="selectLatestForFeed" resultMap="FullResultMap">
+        select <include refid="Full_Columns"/>
+        from question
+        order by gmt_create desc
+        limit #{limit}
+    </select>
+
     <select id="countBySearch" parameterType="com.whoamizq.codebbs.dto.QuestionQueryDTO"
             resultType="java.lang.Integer">
         select count(*) from question

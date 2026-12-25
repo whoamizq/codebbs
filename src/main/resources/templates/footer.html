@@ -6,6 +6,10 @@
         <div th:text="${siteConfig.footer}">CodeBBS · Open-Source Tech &amp; AI Community</div>
         <div class="d-flex align-items-center gap-3 cb-mono">
             <span>Spring Boot 3 · JDK 17</span>
+            <a th:href="@{/rss.xml}" target="_blank" rel="noopener noreferrer"
+               class="text-decoration-none cb-muted" title="RSS Feed">
+                <i class="bi bi-rss me-1"></i>RSS
+            </a>
             <a th:if="${siteConfig.githubRepo != null && !#strings.isEmpty(siteConfig.githubRepo)}"
                th:href="${siteConfig.githubRepo}" target="_blank" rel="noopener noreferrer"
                class="text-decoration-none cb-muted">

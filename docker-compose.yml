@@ -52,7 +52,41 @@ services:
       - minio_data:/data
     command: server /data --console-address ":9001"
 
+  # Optional: start the full stack (MySQL + Redis + CodeBBS app) with:
+  #   docker compose --profile app up -d --build
+  app:
+    build: .
+    container_name: codebbs-app
+    profiles: ["app"]
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    ports:
+      - "${SERVER_PORT:-18181}:18181"
+    environment:
+      SERVER_PORT: 18181
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_NAME: ${DB_NAME:-codebbs}
+      DB_USERNAME: root
+      DB_PASSWORD: ${DB_PASSWORD:-codebbs123}
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      REDIS_PASSWORD: ${REDIS_PASSWORD:-}
+      ADMIN_USERNAME: ${ADMIN_USERNAME:-admin}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-admin123456}
+      APP_BASE_URL: ${APP_BASE_URL:-http://localhost:18181}
+      STORAGE_TYPE: ${STORAGE_TYPE:-mysql}
+    volumes:
+      - app_uploads:/app/uploads
+      - app_logs:/app/logs
+
 volumes:
   mysql_data:
   redis_data:
   minio_data:
+  app_uploads:
+  app_logs:

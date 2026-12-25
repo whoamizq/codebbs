@@ -41,10 +41,10 @@
 - **全栈中/英双语国际化（i18n）**：基于 Spring `CookieLocaleResolver` + `LocaleChangeInterceptor` + `MessageSource`，覆盖前端页面、后端校验提示、全局异常与通知文案；首次访问自动识别浏览器语言，顶栏一键切换 **EN / 中文** 并持久化。
 - **现代 AI 社区质感风 + 三态主题**：黑白高对比基调 + 柔和微彩语义分类点缀 + 网格流光 Hero + 实时社区 KPI 数据条；默认**跟随系统**自动适配浅色/深色主题，支持顶栏切换、`/` 快捷键聚焦搜索与**标题 + 正文联合检索**。
 - **成员公开主页与活跃榜单**：新增 `/user/{id}` 成员主页（简介、发文/获赞/浏览统计与分页作品），内置 **热门精选 Top 5**、**活跃贡献者榜（Top Contributors）** 与管理员专属黑金头像/曜金徽标。
-- **Markdown 创作、阅读与评论增强**：发帖支持工具栏、实时预览、按钮传图与 `Ctrl+V` 截图直贴；详情页支持**自动生成目录（TOC）**、**代码高亮 + 一键复制**、`marked` + `DOMPurify` 安全渲染，**评论区同样支持 Markdown 渲染与作者/管理员删评**。
-- **完整账号闭环、管理后台、动态标签与 Redis 限流**：首次启动自动初始化默认管理员（`admin` / `admin123456`），支持本地注册/登录（BCrypt）、资料与头像上传（`/profile/settings`）、修改/找回密码、可选 GitHub OAuth、可选 SMTP 邮件通知、管理后台 `/admin`（帖子治理 / 成员管理 / **数据库动态标签管理**），以及基于 Redis 的 `@RateLimit` 接口防刷保护。
+- **Markdown 服务端安全渲染 + SEO / RSS 就绪**：发帖支持工具栏、实时预览、按钮传图与 `Ctrl+V` 截图直贴；详情页与评论均通过 **CommonMark (GFM) + Jsoup 白名单** 在服务端直出安全 HTML（零闪屏、搜索引擎友好），前端自动增强**目录（TOC）**与**代码高亮 + 一键复制**；内置 `/robots.txt`、动态 `/sitemap.xml`、`/rss.xml`、Open Graph / Canonical 与 JSON-LD 结构化数据。
+- **完整账号闭环、安全加固与管理后台**：首次启动自动初始化默认管理员（`admin` / `admin123456`），支持本地注册/登录（BCrypt + `HttpOnly` / `SameSite=Lax` Cookie）、资料与头像上传（`/profile/settings`）、修改/找回密码、可选 GitHub OAuth、可选 SMTP 邮件通知、分页管理后台 `/admin`（帖子治理 / 成员管理 / **数据库动态标签管理**）、删帖级联清理，以及基于 Redis 的 `@RateLimit` 接口防刷保护。
 - **可选 OpenAI 兼容 AI 助手**：支持接入 DeepSeek、OpenAI、OpenRouter 或本地 Ollama（默认关闭，配置环境变量即启用），提供**文章一键 AI 总结（TL;DR + Redis 24h 缓存）**与发帖页 **AI 智能推荐标签**。
-- **单 JAR 一键部署 + 三合一可插拔存储**：默认端口 `18181`，Thymeleaf + WebJars 全内嵌无外部 CDN 依赖；支持 **MySQL `LONGBLOB`（默认 `mysql`）**、**本地目录（`local`）** 与 **S3 / MinIO / OSS / R2（`s3`）**。
+- **单 JAR / 容器化一键部署 + 三合一可插拔存储**：默认端口 `18181`，内置 `/health` 健康检查与非 root Alpine 镜像，Thymeleaf + WebJars 全内嵌无外部 CDN 依赖；支持 **MySQL `LONGBLOB`（默认 `mysql`）**、**本地目录（`local`）** 与 **S3 / MinIO / OSS / R2（`s3`）**。
 
 ---
 
@@ -56,7 +56,8 @@
 docker compose up -d
 ```
 
-> 如需本地测试 MinIO S3 存储：`docker compose --profile s3 up -d`
+> 如需本地测试 MinIO S3 存储：`docker compose --profile s3 up -d`  
+> 如需 Docker 一键拉起全栈（MySQL + Redis + CodeBBS 应用）：`docker compose --profile app up -d --build`
 
 ### 2. 启动应用（默认端口 `18181`）
 
@@ -78,7 +79,7 @@ docker compose up -d
 
 ```bash
 ./mvnw clean package -DskipTests
-java -jar target/codebbs-1.0.0-SNAPSHOT.jar
+java -jar target/codebbs-1.0.0.jar
 ```
 
 ---
@@ -97,7 +98,9 @@ java -jar target/codebbs-1.0.0-SNAPSHOT.jar
 | `ADMIN_USERNAME` / `ADMIN_PASSWORD` | `admin` / `admin123456` | 默认管理员用户名与初始密码（生产务必覆盖） |
 | `ADMIN_NAME` / `ADMIN_EMAIL` | `Community Admin` / `admin@codebbs.local` | 默认管理员昵称与绑定邮箱 |
 | `AUTH_EXPOSE_RESET_LINK` | `false` | 调试开关：是否在页面直接回显找回密码链接（生产保持 `false`） |
+| `AUTH_COOKIE_SECURE` | `false` | HTTPS 生产环境建议设为 `true`（认证 Cookie 默认已开启 `HttpOnly` + `SameSite=Lax`） |
 | `SITE_NAME` / `SITE_SUBTITLE` | `CodeBBS` | 站点名称与副标题 |
+| `APP_BASE_URL` | `http://localhost:18181` | 对外访问根域名（用于 Canonical、Sitemap、RSS 与邮件站内链接） |
 | `GITHUB_CLIENT_ID` / `GITHUB_CLIENT_SECRET` | 空（不开启） | 配置后登录页自动展示「Continue with GitHub」 |
 | `GITHUB_REDIRECT_URI` | `http://localhost:18181/callback` | GitHub OAuth 回调地址 |
 | `STORAGE_TYPE` | `mysql` | 存储模式：`mysql`（默认 LONGBLOB）、`local`（本地目录）、`s3`（S3/MinIO） |
@@ -108,16 +111,17 @@ java -jar target/codebbs-1.0.0-SNAPSHOT.jar
 | `STORAGE_S3_PUBLIC_URL_PREFIX` | 空 | S3 对外访问域名前缀 |
 | `MAIL_ENABLED` / `MAIL_HOST` / `MAIL_PORT` | `false` / 空 / `587` | 可选 SMTP 邮件通知开关与服务器（找回密码 + 新回复异步提醒） |
 | `MAIL_USERNAME` / `MAIL_PASSWORD` / `MAIL_FROM` | 空 / `noreply@codebbs.local` | SMTP 发件账号、授权码与发件人地址 |
-| `APP_BASE_URL` | `http://localhost:18181` | 邮件中生成的站内绝对链接前缀 |
 | `AI_ENABLED` | `false` | 可选 AI 助手开关（开启后显示文章 AI 总结 & 发帖推荐标签） |
 | `AI_BASE_URL` / `AI_MODEL` | `https://api.deepseek.com/v1` / `deepseek-chat` | 兼容 OpenAI 协议的接口地址与模型名（支持 DeepSeek / OpenAI / Ollama） |
 | `AI_API_KEY` | 空 | 模型 API Key（本地 Ollama 可留空） |
 
 ---
 
-## 项目文档与工单
+## 项目文档与贡献
 
-- [升级与迭代工单看板（已完成 & 待做 Backlog）](doc/upgrade-tickets.md)
+- [更新日志（CHANGELOG）](CHANGELOG.md)
+- [贡献指南（CONTRIBUTING）](CONTRIBUTING.md)
+- [升级与迭代工单看板](doc/upgrade-tickets.md)
 - [现状分析报告](doc/project-audit.md)
 - [升级与开源重构路线图](doc/upgrade-roadmap.md)
 - [移除、替换与修复明细清单](doc/cleanup-checklist.md)

@@ -4,6 +4,9 @@ import com.whoamizq.codebbs.enums.CategoryEnum;
 import com.whoamizq.codebbs.model.User;
 import lombok.Data;
 import org.apache.commons.lang3.StringUtils;
+import org.springframework.context.i18n.LocaleContextHolder;
+
+import java.util.Locale;
 
 @Data
 public class QuestionDTO {
@@ -41,9 +44,13 @@ public class QuestionDTO {
         if (StringUtils.isBlank(description)) {
             return "";
         }
+        Locale locale = LocaleContextHolder.getLocale();
+        boolean zh = locale != null && "zh".equalsIgnoreCase(locale.getLanguage());
+        String codePlaceholder = zh ? " [代码片段] " : " [code] ";
+        String imagePlaceholder = zh ? " [图片] " : " [image] ";
         String plain = description
-                .replaceAll("```[\\s\\S]*?```", " [代码片段] ")
-                .replaceAll("!\\[[^\\]]*\\]\\([^)]*\\)", " [图片] ")
+                .replaceAll("```[\\s\\S]*?```", codePlaceholder)
+                .replaceAll("!\\[[^\\]]*\\]\\([^)]*\\)", imagePlaceholder)
                 .replaceAll("\\[([^\\]]+)\\]\\([^)]*\\)", "$1")
                 .replaceAll("[#>*`_~\\-]{1,}", " ")
                 .replaceAll("\\s+", " ")

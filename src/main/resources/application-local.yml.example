@@ -20,6 +20,7 @@ app:
   site:
     name: CodeBBS
     subtitle: Open-source AI & Engineering Community
+    base-url: http://localhost:18181
   github:
     # Optional: configure to enable "Sign in with GitHub"
     client-id: your_github_client_id
@@ -29,11 +30,12 @@ app:
     enabled: true
     username: admin
     password: change_me_in_production
-    name: 社区管理员
+    name: Community Admin
     email: admin@example.com
   auth:
     reset-token-minutes: 15
     expose-reset-link-in-page: false
+    cookie-secure: false
   mail:
     # Optional: configure spring.mail.* and set enabled: true for real password reset & reply emails
     enabled: false

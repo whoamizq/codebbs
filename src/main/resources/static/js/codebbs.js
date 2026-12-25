@@ -178,22 +178,25 @@
     }
 
     function initQuestionMarkdown() {
-        const sourceEl = document.getElementById('question-markdown-source');
         const targetEl = document.getElementById('question-markdown-view');
-        if (sourceEl && targetEl) {
+        if (!targetEl) return;
+        const sourceEl = document.getElementById('question-markdown-source');
+        if (targetEl.getAttribute('data-ssr') !== 'true' && sourceEl) {
             targetEl.innerHTML = renderMarkdown(sourceEl.value);
-            enhanceCodeBlocks(targetEl);
-            buildArticleToc(targetEl);
         }
+        enhanceCodeBlocks(targetEl);
+        buildArticleToc(targetEl);
     }
 
     function initCommentMarkdown() {
-        document.querySelectorAll('.cb-comment-source').forEach((sourceEl) => {
-            const targetEl = sourceEl.nextElementSibling;
-            if (targetEl && targetEl.classList.contains('cb-comment-markdown')) {
-                targetEl.innerHTML = renderMarkdown(sourceEl.value);
-                enhanceCodeBlocks(targetEl);
+        document.querySelectorAll('.cb-comment-markdown').forEach((targetEl) => {
+            if (targetEl.getAttribute('data-ssr') !== 'true') {
+                const sourceEl = targetEl.previousElementSibling;
+                if (sourceEl && sourceEl.classList.contains('cb-comment-source')) {
+                    targetEl.innerHTML = renderMarkdown(sourceEl.value);
+                }
             }
+            enhanceCodeBlocks(targetEl);
         });
     }
 

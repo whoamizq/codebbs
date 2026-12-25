@@ -1,0 +1,14 @@
+# Prevent local secrets, build outputs, IDE files, and Git metadata from entering Docker images
+.git
+.gitignore
+.idea
+*.iml
+.vscode
+target/
+logs/
+uploads/
+doc/
+.env
+.env.*
+src/main/resources/application-local.yml
+src/main/resources/application-local.properties

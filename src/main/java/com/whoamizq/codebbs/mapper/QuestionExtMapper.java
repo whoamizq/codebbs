@@ -35,6 +35,8 @@ public interface QuestionExtMapper {
 
     List<Question> selectTopHot(@Param("limit") int limit);
 
+    List<Question> selectLatestForFeed(@Param("limit") int limit);
+
     Integer countBySearch(QuestionQueryDTO questionQueryDTO);
 
     List<Question> selectBySearch(QuestionQueryDTO questionQueryDTO);

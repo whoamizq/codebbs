@@ -35,4 +35,19 @@
         delete from comment
         where type = 2 and parent_id = #{parentId,jdbcType=BIGINT}
     </delete>
+
+    <delete id="deleteSubCommentsByQuestionId" parameterType="java.lang.Long">
+        delete from comment
+        where type = 2
+          and parent_id in (
+              select cid from (
+                  select id as cid from comment where type = 1 and parent_id = #{questionId,jdbcType=BIGINT}
+              ) tmp
+          )
+    </delete>
+
+    <delete id="deleteTopCommentsByQuestionId" parameterType="java.lang.Long">
+        delete from comment
+        where type = 1 and parent_id = #{questionId,jdbcType=BIGINT}
+    </delete>
 </mapper>
