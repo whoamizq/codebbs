@@ -6,6 +6,7 @@ import com.whoamizq.codebbs.service.NotificationService;
 import com.whoamizq.codebbs.service.QuestionService;
 import com.whoamizq.codebbs.service.UserService;
 import com.whoamizq.codebbs.storage.StorageProvider;
+import com.whoamizq.codebbs.utils.I18nUtil;
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
@@ -28,15 +29,18 @@ public class ProfileController {
     private final QuestionService questionService;
     private final UserService userService;
     private final StorageProvider storageProvider;
+    private final I18nUtil i18nUtil;
 
     public ProfileController(NotificationService notificationService,
                              QuestionService questionService,
                              UserService userService,
-                             StorageProvider storageProvider) {
+                             StorageProvider storageProvider,
+                             I18nUtil i18nUtil) {
         this.notificationService = notificationService;
         this.questionService = questionService;
         this.userService = userService;
         this.storageProvider = storageProvider;
+        this.i18nUtil = i18nUtil;
     }
 
     @GetMapping("/profile/{action}")
@@ -53,17 +57,17 @@ public class ProfileController {
 
         if ("questions".equals(action)) {
             model.addAttribute("section", "questions");
-            model.addAttribute("sectionName", "我的发布");
+            model.addAttribute("sectionName", i18nUtil.get("nav.my.posts"));
             PaginationDTO<?> paginationDTO = questionService.list(user.getId(), page, size);
             model.addAttribute("pagination", paginationDTO);
         } else if ("bookmarks".equals(action)) {
             model.addAttribute("section", "bookmarks");
-            model.addAttribute("sectionName", "我的收藏");
+            model.addAttribute("sectionName", i18nUtil.get("nav.my.bookmarks"));
             PaginationDTO<?> paginationDTO = questionService.listBookmarks(user.getId(), page, size);
             model.addAttribute("pagination", paginationDTO);
         } else if ("replies".equals(action)) {
             model.addAttribute("section", "replies");
-            model.addAttribute("sectionName", "最新回复");
+            model.addAttribute("sectionName", i18nUtil.get("nav.my.replies"));
             PaginationDTO<?> paginationDTO = notificationService.list(user.getId(), page, size);
             model.addAttribute("pagination", paginationDTO);
         } else if ("settings".equals(action)) {
@@ -75,7 +79,7 @@ public class ProfileController {
                 model.addAttribute("profileUser", user);
             }
             model.addAttribute("section", "settings");
-            model.addAttribute("sectionName", "个人资料与安全设置");
+            model.addAttribute("sectionName", i18nUtil.get("nav.settings"));
         } else {
             return "redirect:/profile/questions";
         }
@@ -97,11 +101,11 @@ public class ProfileController {
         }
 
         if (StringUtils.isBlank(name) || name.trim().length() > 50) {
-            redirectAttributes.addFlashAttribute("profileError", "昵称不能为空且不超过 50 个字符");
+            redirectAttributes.addFlashAttribute("profileError", i18nUtil.get("msg.profile.name.invalid"));
             return "redirect:/profile/settings";
         }
         if (StringUtils.isNotBlank(email) && !email.trim().matches("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$")) {
-            redirectAttributes.addFlashAttribute("profileError", "邮箱格式不正确");
+            redirectAttributes.addFlashAttribute("profileError", i18nUtil.get("msg.auth.email.invalid"));
             return "redirect:/profile/settings";
         }
 
@@ -115,7 +119,7 @@ public class ProfileController {
                         avatarFile.getOriginalFilename());
             } catch (Exception e) {
                 log.error("Failed to upload avatar for user {}", user.getId(), e);
-                redirectAttributes.addFlashAttribute("profileError", "头像上传失败（仅支持 5MB 以内的 jpg/png/gif/webp）");
+                redirectAttributes.addFlashAttribute("profileError", i18nUtil.get("msg.profile.avatar.fail"));
                 return "redirect:/profile/settings";
             }
         }
@@ -124,7 +128,7 @@ public class ProfileController {
         if (updated != null) {
             session.setAttribute("user", updated);
         }
-        redirectAttributes.addFlashAttribute("profileSuccess", "个人资料已更新");
+        redirectAttributes.addFlashAttribute("profileSuccess", i18nUtil.get("msg.profile.updated"));
         return "redirect:/profile/settings";
     }
 
@@ -143,17 +147,17 @@ public class ProfileController {
         }
 
         if (StringUtils.isBlank(newPassword) || newPassword.length() < 6) {
-            redirectAttributes.addFlashAttribute("passwordError", "新密码长度不能少于 6 位");
+            redirectAttributes.addFlashAttribute("passwordError", i18nUtil.get("msg.auth.password.short"));
             return "redirect:/profile/settings";
         }
         if (!newPassword.equals(confirmPassword)) {
-            redirectAttributes.addFlashAttribute("passwordError", "两次输入的新密码不一致");
+            redirectAttributes.addFlashAttribute("passwordError", i18nUtil.get("msg.auth.password.mismatch"));
             return "redirect:/profile/settings";
         }
 
         String newToken = userService.changePassword(user.getId(), oldPassword, newPassword);
         if (newToken == null) {
-            redirectAttributes.addFlashAttribute("passwordError", "当前密码不正确");
+            redirectAttributes.addFlashAttribute("passwordError", i18nUtil.get("msg.profile.old.password.wrong"));
             return "redirect:/profile/settings";
         }
 
@@ -167,7 +171,7 @@ public class ProfileController {
         cookie.setMaxAge(60 * 60 * 24 * 30);
         response.addCookie(cookie);
 
-        redirectAttributes.addFlashAttribute("passwordSuccess", "密码已修改成功");
+        redirectAttributes.addFlashAttribute("passwordSuccess", i18nUtil.get("msg.profile.password.updated"));
         return "redirect:/profile/settings";
     }
 }

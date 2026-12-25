@@ -6,79 +6,83 @@ import com.whoamizq.codebbs.enums.NotificationStatusEnum;
 import com.whoamizq.codebbs.enums.NotificationTypeEnum;
 import com.whoamizq.codebbs.exception.CustomizeErrorCode;
 import com.whoamizq.codebbs.exception.CustomizeException;
-import com.whoamizq.codebbs.mapper.*;
-import com.whoamizq.codebbs.model.*;
+import com.whoamizq.codebbs.mapper.CommentExtMapper;
+import com.whoamizq.codebbs.mapper.CommentMapper;
+import com.whoamizq.codebbs.mapper.NotificationMapper;
+import com.whoamizq.codebbs.mapper.QuestionExtMapper;
+import com.whoamizq.codebbs.mapper.QuestionMapper;
+import com.whoamizq.codebbs.mapper.UserExtMapper;
+import com.whoamizq.codebbs.model.Comment;
+import com.whoamizq.codebbs.model.CommentExample;
+import com.whoamizq.codebbs.model.Notification;
+import com.whoamizq.codebbs.model.Question;
+import com.whoamizq.codebbs.model.User;
 import org.springframework.beans.BeanUtils;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 @Service
 public class CommentService {
-    @Autowired
-    private CommentMapper commentMapper;
 
-    @Autowired
-    private QuestionMapper questionMapper;
+    private final CommentMapper commentMapper;
+    private final QuestionMapper questionMapper;
+    private final QuestionExtMapper questionExtMapper;
+    private final UserExtMapper userExtMapper;
+    private final CommentExtMapper commentExtMapper;
+    private final NotificationMapper notificationMapper;
 
-    @Autowired
-    private QuestionExtMapper questionExtMapper;
+    public CommentService(CommentMapper commentMapper,
+                          QuestionMapper questionMapper,
+                          QuestionExtMapper questionExtMapper,
+                          UserExtMapper userExtMapper,
+                          CommentExtMapper commentExtMapper,
+                          NotificationMapper notificationMapper) {
+        this.commentMapper = commentMapper;
+        this.questionMapper = questionMapper;
+        this.questionExtMapper = questionExtMapper;
+        this.userExtMapper = userExtMapper;
+        this.commentExtMapper = commentExtMapper;
+        this.notificationMapper = notificationMapper;
+    }
 
-    @Autowired
-    private UserMapper userMapper;
-
-    @Autowired
-    private CommentExtMapper commentExtMapper;
-
-    @Autowired
-    private NotificationMapper notificationMapper;
-
-    /**
-     * 评论回复功能
-     * 实现回复问题功能
-     * @param comment
-     * @param commentator
-     */
     @Transactional
-    public void  insert(Comment comment, User commentator){
-        if (comment.getParentId() == null || comment.getParentId() == 0){
+    public void insert(Comment comment, User commentator) {
+        if (comment.getParentId() == null || comment.getParentId() == 0) {
             throw new CustomizeException(CustomizeErrorCode.TARGET_PARAM_NOT_FOUND);
         }
-        if (comment.getType() == null || !CommentTypeEnum.isExist(comment.getType())){
+        if (comment.getType() == null || !CommentTypeEnum.isExist(comment.getType())) {
             throw new CustomizeException(CustomizeErrorCode.TYPE_PARAM_WRONG);
         }
-        if (comment.getType().equals(CommentTypeEnum.COMMENT.getType()) ){
-            //回复评论
+        if (comment.getType().equals(CommentTypeEnum.COMMENT.getType())) {
             Comment dbComment = commentMapper.selectByPrimaryKey(comment.getParentId());
             if (dbComment == null) {
                 throw new CustomizeException(CustomizeErrorCode.COMMENT_NOT_FOUND);
             }
 
-            // 回复问题
             Question question = questionMapper.selectByPrimaryKey(dbComment.getParentId());
             if (question == null) {
                 throw new CustomizeException(CustomizeErrorCode.QUESTION_NOT_FOUND);
             }
 
+            comment.setCommentCount(0);
             commentMapper.insert(comment);
 
-            // 增加评论数
             Comment parentComment = new Comment();
             parentComment.setId(comment.getParentId());
             parentComment.setCommentCount(1);
             commentExtMapper.incCommentCount(parentComment);
 
-//            // 创建通知
             createNotify(comment, dbComment.getCommentator(), commentator.getName(),
                     question.getTitle(), NotificationTypeEnum.REPLY_COMMENT, question.getId());
-        }else {
-            // 回复问题
+        } else {
             Question question = questionMapper.selectByPrimaryKey(comment.getParentId());
             if (question == null) {
                 throw new CustomizeException(CustomizeErrorCode.QUESTION_NOT_FOUND);
@@ -88,30 +92,39 @@ public class CommentService {
             question.setCommentCount(1);
             questionExtMapper.incCommentCount(question);
 
-            // 创建通知
             createNotify(comment, question.getCreator(), commentator.getName(),
                     question.getTitle(), NotificationTypeEnum.REPLY_QUESTION, question.getId());
         }
     }
 
-    /**
-     * 通知消息的创建
-     * @param comment
-     * @param receiver
-     * @param notifierName
-     * @param outerTitle
-     * @param notificationType
-     * @param outerId
-     */
+    @Transactional
+    public void deleteComment(Long commentId, User operator) {
+        if (operator == null) {
+            throw new CustomizeException(CustomizeErrorCode.NO_LOGIN);
+        }
+        Comment comment = commentMapper.selectByPrimaryKey(commentId);
+        if (comment == null) {
+            throw new CustomizeException(CustomizeErrorCode.COMMENT_NOT_FOUND);
+        }
+        if (!Objects.equals(comment.getCommentator(), operator.getId()) && !operator.isAdmin()) {
+            throw new CustomizeException(CustomizeErrorCode.INVALID_OPERATION);
+        }
+
+        if (CommentTypeEnum.QUESTION.getType().equals(comment.getType())) {
+            commentExtMapper.deleteSubCommentsByParentId(commentId);
+            commentMapper.deleteByPrimaryKey(commentId);
+            questionExtMapper.decCommentCount(comment.getParentId());
+        } else {
+            commentMapper.deleteByPrimaryKey(commentId);
+            commentExtMapper.decCommentCount(comment.getParentId());
+        }
+    }
+
     private void createNotify(Comment comment, Long receiver, String notifierName,
                               String outerTitle, NotificationTypeEnum notificationType, Long outerId) {
-        /**
-         * 如果是自己给自己评论不去创建通知
-         */
         if (receiver.equals(comment.getCommentator())) {
             return;
         }
-        //否则进行通知
         Notification notification = new Notification();
         notification.setGmtCreate(System.currentTimeMillis());
         notification.setType(notificationType.getType());
@@ -124,42 +137,32 @@ public class CommentService {
         notificationMapper.insert(notification);
     }
 
-
-    /**
-     * 实现回复列表显示功能
-     * @param id
-     * @return
-     */
-    public List<CommentDTO> listByTargetId(Long id,CommentTypeEnum typeEnum) {
+    public List<CommentDTO> listByTargetId(Long id, CommentTypeEnum typeEnum) {
         CommentExample commentExample = new CommentExample();
         commentExample.createCriteria()
                 .andParentIdEqualTo(id)
                 .andTypeEqualTo(typeEnum.getType());
         commentExample.setOrderByClause("gmt_create desc");
         List<Comment> comments = commentMapper.selectByExample(commentExample);
-        if (comments.size() == 0){
+        if (comments.isEmpty()) {
             return new ArrayList<>();
         }
-        //使用lamda，获取评论用户，去掉重复的用户,使用Java8新特性
-        Set<Long> commentators = comments.stream().map(comment -> comment.getCommentator()).collect(Collectors.toSet());
-        List<Long> userIds = new ArrayList<>();
-        userIds.addAll(commentators);
+        Set<Long> commentators = comments.stream()
+                .map(Comment::getCommentator)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
+        List<Long> userIds = new ArrayList<>(commentators);
 
-        //获取评论用户并转换为Map
-        UserExample userExample = new UserExample();
-        userExample.createCriteria()
-                .andIdIn(userIds);
-        List<User> users = userMapper.selectByExample(userExample);
-        Map<Long, User> userMap = users.stream().collect(Collectors.toMap(user -> user.getId(), user -> user));
+        Map<Long, User> userMap = userIds.isEmpty()
+                ? Map.of()
+                : userExtMapper.selectByIds(userIds).stream()
+                        .collect(Collectors.toMap(User::getId, Function.identity(), (a, b) -> a));
 
-        //将comment转换为commentDTO
-        List<CommentDTO> commentDTOS = comments.stream().map(comment -> {
+        return comments.stream().map(comment -> {
             CommentDTO commentDTO = new CommentDTO();
-            BeanUtils.copyProperties(comment,commentDTO);
+            BeanUtils.copyProperties(comment, commentDTO);
             commentDTO.setUser(userMap.get(comment.getCommentator()));
             return commentDTO;
         }).collect(Collectors.toList());
-        return commentDTOS;
-
     }
 }

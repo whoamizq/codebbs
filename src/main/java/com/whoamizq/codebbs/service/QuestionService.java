@@ -5,6 +5,7 @@ import com.whoamizq.codebbs.dto.ContributorDTO;
 import com.whoamizq.codebbs.dto.PaginationDTO;
 import com.whoamizq.codebbs.dto.QuestionDTO;
 import com.whoamizq.codebbs.dto.QuestionQueryDTO;
+import com.whoamizq.codebbs.dto.UserProfileStatsDTO;
 import com.whoamizq.codebbs.enums.CategoryEnum;
 import com.whoamizq.codebbs.enums.SortEnum;
 import com.whoamizq.codebbs.exception.CustomizeErrorCode;
@@ -193,6 +194,11 @@ public class QuestionService {
         stats.setTotalComments(questionExtMapper.countAllComments());
         stats.setTotalUsers(userExtMapper.countAllUsers());
         return stats;
+    }
+
+    public UserProfileStatsDTO getAuthorStats(Long userId) {
+        UserProfileStatsDTO stats = questionExtMapper.selectAuthorStats(userId);
+        return stats != null ? stats : new UserProfileStatsDTO();
     }
 
     public QuestionDTO getById(Long id) {

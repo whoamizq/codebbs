@@ -892,6 +892,41 @@ a {
     border: 1px solid var(--cb-border);
 }
 
+.cb-user-link {
+    color: var(--cb-text);
+    text-decoration: none;
+    transition: color 0.14s ease;
+}
+
+.cb-user-link:hover {
+    color: var(--cb-brand);
+}
+
+.cb-comment-markdown {
+    font-size: 0.9rem;
+    line-height: 1.65;
+}
+
+.cb-comment-markdown p:last-child,
+.cb-comment-markdown ul:last-child,
+.cb-comment-markdown ol:last-child,
+.cb-comment-markdown .cb-code-wrap:last-child {
+    margin-bottom: 0;
+}
+
+.cb-comment-markdown p {
+    margin-bottom: 0.55rem;
+}
+
+.cb-comment-markdown .cb-code-wrap {
+    margin: 0.65rem 0;
+}
+
+.cb-comment-markdown pre {
+    padding: 0.72rem 0.9rem;
+    font-size: 0.82rem;
+}
+
 /* Markdown Editor */
 .cb-editor-toolbar {
     background-color: var(--cb-surface-subtle);

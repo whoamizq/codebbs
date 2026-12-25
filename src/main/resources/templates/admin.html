@@ -61,7 +61,11 @@
                             <a class="fw-semibold text-decoration-none" th:href="@{'/question/' + ${q.id}}" th:text="${q.title}">Title</a>
                         </div>
                     </td>
-                    <td th:text="${q.user != null ? q.user.name : #messages.msg('feed.anonymous')}">Author</td>
+                    <td>
+                        <a th:if="${q.user != null && q.user.id != null}" th:href="@{'/user/' + ${q.user.id}}"
+                           class="cb-user-link" th:text="${q.user.name}">Author</a>
+                        <span th:if="${q.user == null || q.user.id == null}" th:text="#{feed.anonymous}">Author</span>
+                    </td>
                     <td class="text-end cb-mono">
                         <span th:text="${q.likeCount}">0</span> /
                         <span th:text="${q.commentCount}">0</span> /
@@ -104,12 +108,12 @@
                 <tbody>
                 <tr th:each="u : ${users}">
                     <td>
-                        <div class="d-flex align-items-center gap-2">
+                        <a th:href="@{'/user/' + ${u.id}}" class="d-flex align-items-center gap-2 cb-user-link">
                             <img class="cb-avatar-sm"
                                  th:classappend="${u.admin} ? 'cb-avatar-admin'"
                                  th:src="${u.effectiveAvatarUrl}" alt="avatar"/>
                             <span class="fw-semibold" th:text="${u.name}">Name</span>
-                        </div>
+                        </a>
                     </td>
                     <td class="cb-mono">
                         <div th:text="${u.username != null ? u.username : '(GitHub OAuth)'}"></div>

@@ -1,11 +1,13 @@
 package com.whoamizq.codebbs.controller;
 
+import com.whoamizq.codebbs.annotation.RateLimit;
 import com.whoamizq.codebbs.config.AppProperties;
 import com.whoamizq.codebbs.dto.AccessTokenDTO;
 import com.whoamizq.codebbs.dto.GithubUser;
 import com.whoamizq.codebbs.model.User;
 import com.whoamizq.codebbs.provider.GithubProvider;
 import com.whoamizq.codebbs.service.UserService;
+import com.whoamizq.codebbs.utils.I18nUtil;
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -34,11 +36,16 @@ public class AuthorizeController {
     private final GithubProvider githubProvider;
     private final UserService userService;
     private final AppProperties appProperties;
+    private final I18nUtil i18nUtil;
 
-    public AuthorizeController(GithubProvider githubProvider, UserService userService, AppProperties appProperties) {
+    public AuthorizeController(GithubProvider githubProvider,
+                               UserService userService,
+                               AppProperties appProperties,
+                               I18nUtil i18nUtil) {
         this.githubProvider = githubProvider;
         this.userService = userService;
         this.appProperties = appProperties;
+        this.i18nUtil = i18nUtil;
     }
 
     @GetMapping("/login")
@@ -49,6 +56,7 @@ public class AuthorizeController {
         return "login";
     }
 
+    @RateLimit(key = "login", maxRequests = 15, windowSeconds = 60)
     @PostMapping("/login")
     public String doLogin(
             @RequestParam("username") String username,
@@ -59,7 +67,7 @@ public class AuthorizeController {
 
         User user = userService.authenticateLocalUser(username, password);
         if (user == null) {
-            model.addAttribute("error", "用户名或密码错误");
+            model.addAttribute("error", i18nUtil.get("msg.auth.invalid.credentials"));
             model.addAttribute("username", username);
             return "login";
         }
@@ -75,6 +83,7 @@ public class AuthorizeController {
         return "register";
     }
 
+    @RateLimit(key = "register", maxRequests = 5, windowSeconds = 300)
     @PostMapping("/register")
     public String doRegister(
             @RequestParam("username") String username,
@@ -91,25 +100,25 @@ public class AuthorizeController {
         model.addAttribute("email", email);
 
         if (StringUtils.isBlank(username) || !username.trim().matches("^[a-zA-Z0-9_-]{3,24}$")) {
-            model.addAttribute("error", "用户名需为 3-24 位字母、数字、下划线或连字符");
+            model.addAttribute("error", i18nUtil.get("msg.auth.username.invalid"));
             return "register";
         }
         if (StringUtils.isNotBlank(email) && !email.trim().matches("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$")) {
-            model.addAttribute("error", "邮箱格式不正确");
+            model.addAttribute("error", i18nUtil.get("msg.auth.email.invalid"));
             return "register";
         }
         if (StringUtils.isBlank(password) || password.length() < 6) {
-            model.addAttribute("error", "密码长度不能少于 6 位");
+            model.addAttribute("error", i18nUtil.get("msg.auth.password.short"));
             return "register";
         }
         if (!password.equals(confirmPassword)) {
-            model.addAttribute("error", "两次输入的密码不一致");
+            model.addAttribute("error", i18nUtil.get("msg.auth.password.mismatch"));
             return "register";
         }
 
         User user = userService.registerLocalUser(username, nickname, email, password);
         if (user == null) {
-            model.addAttribute("error", "该用户名已被注册");
+            model.addAttribute("error", i18nUtil.get("msg.auth.username.taken"));
             return "register";
         }
         establishSession(user, session, response);
@@ -121,6 +130,7 @@ public class AuthorizeController {
         return "forgot-password";
     }
 
+    @RateLimit(key = "forgot_pwd", maxRequests = 5, windowSeconds = 300)
     @PostMapping("/forgot-password")
     public String doForgotPassword(
             @RequestParam("username") String username,
@@ -130,18 +140,17 @@ public class AuthorizeController {
         model.addAttribute("username", username);
         model.addAttribute("email", email);
         if (StringUtils.isAnyBlank(username, email)) {
-            model.addAttribute("error", "请输入用户名和绑定邮箱");
+            model.addAttribute("error", i18nUtil.get("msg.auth.forgot.empty"));
             return "forgot-password";
         }
 
         String token = userService.createPasswordResetToken(username, email);
         if (token == null) {
-            model.addAttribute("error", "用户名与绑定邮箱不匹配，或该账号尚未绑定邮箱（可联系管理员在后台重置）");
+            model.addAttribute("error", i18nUtil.get("msg.auth.forgot.mismatch"));
             return "forgot-password";
         }
 
-        model.addAttribute("success", "重置请求已生成（有效期 " + appProperties.getAuth().getResetTokenMinutes()
-                + " 分钟）。请在服务端日志查看重置链接，或直接由管理员协助处理。");
+        model.addAttribute("success", i18nUtil.get("msg.auth.forgot.sent", appProperties.getAuth().getResetTokenMinutes()));
         if (appProperties.getAuth().isExposeResetLinkInPage()) {
             model.addAttribute("resetLink", "/reset-password?token=" + token);
         }
@@ -152,7 +161,7 @@ public class AuthorizeController {
     public String resetPasswordPage(@RequestParam(value = "token", required = false) String token, Model model) {
         if (!userService.isValidResetToken(token)) {
             model.addAttribute("invalidToken", true);
-            model.addAttribute("error", "重置链接无效或已过期，请重新申请找回密码。");
+            model.addAttribute("error", i18nUtil.get("msg.auth.reset.invalid"));
         } else {
             model.addAttribute("token", token);
         }
@@ -168,18 +177,18 @@ public class AuthorizeController {
 
         model.addAttribute("token", token);
         if (StringUtils.isBlank(newPassword) || newPassword.length() < 6) {
-            model.addAttribute("error", "新密码长度不能少于 6 位");
+            model.addAttribute("error", i18nUtil.get("msg.auth.password.short"));
             return "reset-password";
         }
         if (!newPassword.equals(confirmPassword)) {
-            model.addAttribute("error", "两次输入的新密码不一致");
+            model.addAttribute("error", i18nUtil.get("msg.auth.password.mismatch"));
             return "reset-password";
         }
 
         boolean ok = userService.resetPasswordByToken(token, newPassword);
         if (!ok) {
             model.addAttribute("invalidToken", true);
-            model.addAttribute("error", "重置链接无效或已过期，请重新申请。");
+            model.addAttribute("error", i18nUtil.get("msg.auth.reset.invalid"));
             return "reset-password";
         }
         return "redirect:/login?resetSuccess=true";

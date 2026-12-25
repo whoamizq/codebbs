@@ -187,6 +187,16 @@
         }
     }
 
+    function initCommentMarkdown() {
+        document.querySelectorAll('.cb-comment-source').forEach((sourceEl) => {
+            const targetEl = sourceEl.nextElementSibling;
+            if (targetEl && targetEl.classList.contains('cb-comment-markdown')) {
+                targetEl.innerHTML = renderMarkdown(sourceEl.value);
+                enhanceCodeBlocks(targetEl);
+            }
+        });
+    }
+
     async function comment2target(targetId, type, content) {
         const trimmed = (content || '').trim();
         if (!trimmed) {
@@ -278,6 +288,21 @@
         }
     };
 
+    window.deleteComment = async function (id) {
+        if (!confirm(t('commentDeleteConfirm', 'Delete this comment?'))) return;
+        try {
+            const resp = await fetch(`/api/comments/${id}/delete`, { method: 'POST', headers: { 'Accept': 'application/json' } });
+            const data = await resp.json();
+            if (data.code === 200) {
+                window.location.reload();
+            } else {
+                alert(data.message || t('networkError', 'Request failed'));
+            }
+        } catch {
+            alert(t('networkError', 'Network request failed'));
+        }
+    };
+
     window.toggleLike = async function (btn) {
         const commentId = btn.getAttribute('data-id');
         if (!commentId) return;
@@ -341,9 +366,27 @@
                     const header = document.createElement('div');
                     header.className = 'd-flex justify-content-between align-items-center';
 
-                    const nameEl = document.createElement('span');
-                    nameEl.className = 'fw-semibold small';
-                    nameEl.textContent = (item.user && item.user.name) ? item.user.name : t('anonymous', 'Anonymous');
+                    const nameWrap = document.createElement('span');
+                    nameWrap.className = 'd-inline-flex align-items-center gap-1';
+                    const displayName = (item.user && item.user.name) ? item.user.name : t('anonymous', 'Anonymous');
+                    if (item.user && item.user.id) {
+                        const nameLink = document.createElement('a');
+                        nameLink.href = `/user/${item.user.id}`;
+                        nameLink.className = 'fw-semibold small cb-user-link';
+                        nameLink.textContent = displayName;
+                        nameWrap.appendChild(nameLink);
+                    } else {
+                        const nameSpan = document.createElement('span');
+                        nameSpan.className = 'fw-semibold small';
+                        nameSpan.textContent = displayName;
+                        nameWrap.appendChild(nameSpan);
+                    }
+                    if (item.user && item.user.admin) {
+                        const badge = document.createElement('span');
+                        badge.className = 'cb-badge-admin';
+                        badge.innerHTML = '<i class="bi bi-award-fill"></i>';
+                        nameWrap.appendChild(badge);
+                    }
 
                     const timeEl = document.createElement('span');
                     timeEl.className = 'cb-muted small cb-mono';
@@ -353,7 +396,7 @@
                     contentEl.className = 'small mt-1';
                     contentEl.textContent = item.content || '';
 
-                    header.appendChild(nameEl);
+                    header.appendChild(nameWrap);
                     header.appendChild(timeEl);
                     body.appendChild(header);
                     body.appendChild(contentEl);
@@ -482,6 +525,7 @@
         applyTheme(localStorage.getItem(THEME_STORAGE_KEY) || 'auto');
         initKeyboardShortcuts();
         initQuestionMarkdown();
+        initCommentMarkdown();
         initMarkdownEditor();
     });
 })();

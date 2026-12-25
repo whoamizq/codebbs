@@ -7,6 +7,7 @@ import com.whoamizq.codebbs.exception.CustomizeException;
 import com.whoamizq.codebbs.model.User;
 import com.whoamizq.codebbs.service.QuestionService;
 import com.whoamizq.codebbs.service.UserService;
+import com.whoamizq.codebbs.utils.I18nUtil;
 import jakarta.servlet.http.HttpSession;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -23,10 +24,12 @@ public class AdminController {
 
     private final QuestionService questionService;
     private final UserService userService;
+    private final I18nUtil i18nUtil;
 
-    public AdminController(QuestionService questionService, UserService userService) {
+    public AdminController(QuestionService questionService, UserService userService, I18nUtil i18nUtil) {
         this.questionService = questionService;
         this.userService = userService;
+        this.i18nUtil = i18nUtil;
     }
 
     @GetMapping
@@ -53,7 +56,7 @@ public class AdminController {
                             RedirectAttributes redirectAttributes) {
         requireAdmin(session);
         questionService.togglePinned(id);
-        redirectAttributes.addFlashAttribute("adminMessage", "置顶状态已更新");
+        redirectAttributes.addFlashAttribute("adminMessage", i18nUtil.get("msg.admin.pin.updated"));
         return "redirect:" + safeRedirect(redirect);
     }
 
@@ -64,7 +67,7 @@ public class AdminController {
                                 RedirectAttributes redirectAttributes) {
         requireAdmin(session);
         questionService.toggleFeatured(id);
-        redirectAttributes.addFlashAttribute("adminMessage", "精华状态已更新");
+        redirectAttributes.addFlashAttribute("adminMessage", i18nUtil.get("msg.admin.feature.updated"));
         return "redirect:" + safeRedirect(redirect);
     }
 
@@ -74,7 +77,7 @@ public class AdminController {
                                  RedirectAttributes redirectAttributes) {
         User admin = requireAdmin(session);
         questionService.deleteQuestion(id, admin);
-        redirectAttributes.addFlashAttribute("adminMessage", "帖子已删除");
+        redirectAttributes.addFlashAttribute("adminMessage", i18nUtil.get("msg.admin.post.deleted"));
         return "redirect:/admin";
     }
 
@@ -84,7 +87,8 @@ public class AdminController {
                                  RedirectAttributes redirectAttributes) {
         User admin = requireAdmin(session);
         boolean ok = userService.toggleAdminRole(id, admin.getId());
-        redirectAttributes.addFlashAttribute("adminMessage", ok ? "用户角色已更新" : "不能修改自己的管理员角色");
+        redirectAttributes.addFlashAttribute("adminMessage",
+                i18nUtil.get(ok ? "msg.admin.role.updated" : "msg.admin.role.self"));
         return "redirect:/admin?tab=users";
     }
 
@@ -95,8 +99,7 @@ public class AdminController {
         requireAdmin(session);
         String tempPassword = userService.adminResetPassword(id);
         if (tempPassword != null) {
-            redirectAttributes.addFlashAttribute("adminMessage",
-                    "已重置该用户密码，临时密码为：" + tempPassword + "（请及时转告用户并提醒登录后修改）");
+            redirectAttributes.addFlashAttribute("adminMessage", i18nUtil.get("msg.admin.pwd.reset", tempPassword));
         }
         return "redirect:/admin?tab=users";
     }

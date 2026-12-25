@@ -68,6 +68,12 @@
         where id = #{id}
     </update>
 
+    <update id="decCommentCount" parameterType="java.lang.Long">
+        update question
+        set comment_count = GREATEST(0, comment_count - 1)
+        where id = #{id,jdbcType=BIGINT}
+    </update>
+
     <update id="updateLikeCountDelta">
         update question
         set like_count = GREATEST(0, like_count + #{delta,jdbcType=INTEGER})
@@ -122,7 +128,7 @@
         select count(*) from question
         <where>
             <if test="search != null and search != ''">
-                and title regexp #{search}
+                and (title regexp #{search} or description regexp #{search})
             </if>
             <if test="tag != null and tag != ''">
                 and tag regexp #{tag}
@@ -147,7 +153,7 @@
         select <include refid="Full_Columns"/> from question
         <where>
             <if test="search != null and search != ''">
-                and title regexp #{search}
+                and (title regexp #{search} or description regexp #{search})
             </if>
             <if test="tag != null and tag != ''">
                 and tag regexp #{tag}
@@ -194,5 +200,13 @@
         group by creator
         order by postCount desc, max(gmt_create) desc
         limit #{limit}
+    </select>
+
+    <select id="selectAuthorStats" resultType="com.whoamizq.codebbs.dto.UserProfileStatsDTO">
+        select count(*) as postCount,
+               coalesce(sum(like_count), 0) as totalLikes,
+               coalesce(sum(view_count), 0) as totalViews
+        from question
+        where creator = #{creator,jdbcType=BIGINT}
     </select>
 </mapper>

@@ -1,10 +1,12 @@
 package com.whoamizq.codebbs.controller;
 
+import com.whoamizq.codebbs.annotation.RateLimit;
 import com.whoamizq.codebbs.dto.FileDTO;
 import com.whoamizq.codebbs.mapper.FileStorageMapper;
 import com.whoamizq.codebbs.model.FileStorage;
 import com.whoamizq.codebbs.model.User;
 import com.whoamizq.codebbs.storage.StorageProvider;
+import com.whoamizq.codebbs.utils.I18nUtil;
 import jakarta.servlet.http.HttpSession;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
@@ -27,12 +29,17 @@ public class FileController {
 
     private final StorageProvider storageProvider;
     private final FileStorageMapper fileStorageMapper;
+    private final I18nUtil i18nUtil;
 
-    public FileController(StorageProvider storageProvider, FileStorageMapper fileStorageMapper) {
+    public FileController(StorageProvider storageProvider,
+                          FileStorageMapper fileStorageMapper,
+                          I18nUtil i18nUtil) {
         this.storageProvider = storageProvider;
         this.fileStorageMapper = fileStorageMapper;
+        this.i18nUtil = i18nUtil;
     }
 
+    @RateLimit(key = "upload", maxRequests = 15, windowSeconds = 60, perUser = true)
     @PostMapping("/file/upload")
     public FileDTO upload(
             @RequestParam(value = "file", required = false) MultipartFile file,
@@ -43,14 +50,14 @@ public class FileController {
         User user = (User) session.getAttribute("user");
         if (user == null) {
             fileDTO.setSuccess(0);
-            fileDTO.setMessage("请先登录后再上传图片");
+            fileDTO.setMessage(i18nUtil.get("msg.file.login.required"));
             return fileDTO;
         }
 
         MultipartFile targetFile = file != null ? file : legacyFile;
         if (targetFile == null || targetFile.isEmpty()) {
             fileDTO.setSuccess(0);
-            fileDTO.setMessage("上传文件不能为空");
+            fileDTO.setMessage(i18nUtil.get("msg.file.empty"));
             return fileDTO;
         }
 
@@ -62,12 +69,12 @@ public class FileController {
                     targetFile.getOriginalFilename());
             fileDTO.setSuccess(1);
             fileDTO.setUrl(url);
-            fileDTO.setMessage("上传成功");
+            fileDTO.setMessage(i18nUtil.get("msg.file.ok"));
             return fileDTO;
         } catch (Exception e) {
             log.error("File upload error", e);
             fileDTO.setSuccess(0);
-            fileDTO.setMessage("图片上传失败（仅支持 5MB 以内的 jpg/png/gif/webp）");
+            fileDTO.setMessage(i18nUtil.get("err.file.upload.fail"));
             return fileDTO;
         }
     }

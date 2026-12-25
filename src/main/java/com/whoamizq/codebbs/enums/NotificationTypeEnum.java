@@ -1,10 +1,18 @@
 package com.whoamizq.codebbs.enums;
 
 public enum NotificationTypeEnum {
-    REPLY_QUESTION(1, "回复了问题"),
-    REPLY_COMMENT(2, "回复了评论");
-    private int type;
-    private String name;
+    REPLY_QUESTION(1, "notify.reply.question", "replied to post"),
+    REPLY_COMMENT(2, "notify.reply.comment", "replied to comment");
+
+    private final int type;
+    private final String messageKey;
+    private final String name;
+
+    NotificationTypeEnum(int type, String messageKey, String name) {
+        this.type = type;
+        this.messageKey = messageKey;
+        this.name = name;
+    }
 
     public int getType() {
         return type;
@@ -14,22 +22,25 @@ public enum NotificationTypeEnum {
         return name;
     }
 
-    NotificationTypeEnum(int status, String name) {
-        this.type = status;
-        this.name = name;
+    public String getMessageKey() {
+        return messageKey;
     }
 
-    /**
-     * 设置通知类型
-     * @param type
-     * @return
-     */
     public static String nameOfType(int type) {
-        for (NotificationTypeEnum notificationTypeEnum : NotificationTypeEnum.values()) {
-            if (notificationTypeEnum.getType() == type) {
-                return notificationTypeEnum.getName();
+        for (NotificationTypeEnum typeEnum : values()) {
+            if (typeEnum.getType() == type) {
+                return typeEnum.getName();
             }
         }
         return "";
+    }
+
+    public static String messageKeyOfType(int type) {
+        for (NotificationTypeEnum typeEnum : values()) {
+            if (typeEnum.getType() == type) {
+                return typeEnum.getMessageKey();
+            }
+        }
+        return "notify.reply.question";
     }
 }

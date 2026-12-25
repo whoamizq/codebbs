@@ -1,30 +1,52 @@
 package com.whoamizq.codebbs;
 
+import com.whoamizq.codebbs.annotation.RateLimit;
 import com.whoamizq.codebbs.cache.TagCache;
 import com.whoamizq.codebbs.config.AppProperties;
 import com.whoamizq.codebbs.dto.PaginationDTO;
 import com.whoamizq.codebbs.dto.QuestionDTO;
 import com.whoamizq.codebbs.enums.CategoryEnum;
+import com.whoamizq.codebbs.enums.CommentTypeEnum;
+import com.whoamizq.codebbs.exception.CustomizeErrorCode;
 import com.whoamizq.codebbs.exception.CustomizeException;
+import com.whoamizq.codebbs.interceptor.RateLimitInterceptor;
+import com.whoamizq.codebbs.mapper.CommentExtMapper;
+import com.whoamizq.codebbs.mapper.CommentMapper;
 import com.whoamizq.codebbs.mapper.FileStorageMapper;
+import com.whoamizq.codebbs.mapper.NotificationMapper;
 import com.whoamizq.codebbs.mapper.PasswordResetTokenMapper;
+import com.whoamizq.codebbs.mapper.QuestionExtMapper;
+import com.whoamizq.codebbs.mapper.QuestionMapper;
 import com.whoamizq.codebbs.mapper.UserExtMapper;
 import com.whoamizq.codebbs.mapper.UserMapper;
+import com.whoamizq.codebbs.model.Comment;
 import com.whoamizq.codebbs.model.FileStorage;
 import com.whoamizq.codebbs.model.PasswordResetToken;
 import com.whoamizq.codebbs.model.User;
+import com.whoamizq.codebbs.service.CommentService;
 import com.whoamizq.codebbs.service.UserService;
 import com.whoamizq.codebbs.storage.LocalStorageProvider;
 import com.whoamizq.codebbs.storage.MysqlStorageProvider;
 import com.whoamizq.codebbs.storage.StorageValidationUtil;
+import com.whoamizq.codebbs.utils.I18nUtil;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.mockito.ArgumentCaptor;
+import org.springframework.context.i18n.LocaleContextHolder;
+import org.springframework.context.support.ResourceBundleMessageSource;
+import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.data.redis.core.ValueOperations;
+import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.mock.web.MockHttpServletResponse;
+import org.springframework.web.method.HandlerMethod;
 
 import java.io.ByteArrayInputStream;
+import java.lang.reflect.Method;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Duration;
+import java.util.Locale;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -177,14 +199,114 @@ class CodebbsApplicationTests {
 
     @Test
     void i18nBundlesContainEnglishAndChineseMessages() {
-        var source = new org.springframework.context.support.ResourceBundleMessageSource();
+        ResourceBundleMessageSource source = new ResourceBundleMessageSource();
         source.setBasename("messages");
         source.setDefaultEncoding("UTF-8");
         source.setFallbackToSystemLocale(false);
 
-        assertThat(source.getMessage("nav.publish", null, java.util.Locale.ENGLISH)).isEqualTo("New Post");
-        assertThat(source.getMessage("nav.publish", null, java.util.Locale.SIMPLIFIED_CHINESE)).isEqualTo("发布");
-        assertThat(source.getMessage("sidebar.contributors", null, java.util.Locale.ENGLISH)).isEqualTo("Top Contributors");
-        assertThat(source.getMessage("sidebar.contributors", null, java.util.Locale.SIMPLIFIED_CHINESE)).isEqualTo("活跃贡献者");
+        assertThat(source.getMessage("nav.publish", null, Locale.ENGLISH)).isEqualTo("New Post");
+        assertThat(source.getMessage("nav.publish", null, Locale.SIMPLIFIED_CHINESE)).isEqualTo("发布");
+        assertThat(source.getMessage("sidebar.contributors", null, Locale.ENGLISH)).isEqualTo("Top Contributors");
+        assertThat(source.getMessage("sidebar.contributors", null, Locale.SIMPLIFIED_CHINESE)).isEqualTo("活跃贡献者");
+
+        I18nUtil i18nUtil = new I18nUtil(source);
+        try {
+            LocaleContextHolder.setLocale(Locale.ENGLISH);
+            assertThat(i18nUtil.get(CustomizeErrorCode.TOO_MANY_REQUESTS)).contains("Too many requests");
+            assertThat(i18nUtil.get(new CustomizeException(CustomizeErrorCode.NO_LOGIN))).contains("sign in");
+
+            LocaleContextHolder.setLocale(Locale.SIMPLIFIED_CHINESE);
+            assertThat(i18nUtil.get(CustomizeErrorCode.TOO_MANY_REQUESTS)).contains("操作过于频繁");
+            assertThat(i18nUtil.get(new CustomizeException(CustomizeErrorCode.NO_LOGIN))).contains("登录");
+        } finally {
+            LocaleContextHolder.resetLocaleContext();
+        }
+    }
+
+    @Test
+    void commentServiceDeleteEnforcesOwnershipAndDecrementsCounts() {
+        CommentMapper commentMapper = mock(CommentMapper.class);
+        QuestionMapper questionMapper = mock(QuestionMapper.class);
+        QuestionExtMapper questionExtMapper = mock(QuestionExtMapper.class);
+        UserExtMapper userExtMapper = mock(UserExtMapper.class);
+        CommentExtMapper commentExtMapper = mock(CommentExtMapper.class);
+        NotificationMapper notificationMapper = mock(NotificationMapper.class);
+
+        CommentService service = new CommentService(
+                commentMapper, questionMapper, questionExtMapper, userExtMapper, commentExtMapper, notificationMapper);
+
+        Comment topComment = new Comment();
+        topComment.setId(100L);
+        topComment.setParentId(10L);
+        topComment.setType(CommentTypeEnum.QUESTION.getType());
+        topComment.setCommentator(5L);
+        when(commentMapper.selectByPrimaryKey(100L)).thenReturn(topComment);
+
+        User stranger = new User();
+        stranger.setId(99L);
+        stranger.setRole("USER");
+        assertThatThrownBy(() -> service.deleteComment(100L, stranger))
+                .isInstanceOf(CustomizeException.class)
+                .extracting("code")
+                .isEqualTo(CustomizeErrorCode.INVALID_OPERATION.getCode());
+
+        User author = new User();
+        author.setId(5L);
+        author.setRole("USER");
+        service.deleteComment(100L, author);
+        verify(commentExtMapper).deleteSubCommentsByParentId(100L);
+        verify(commentMapper).deleteByPrimaryKey(100L);
+        verify(questionExtMapper).decCommentCount(10L);
+
+        Comment subComment = new Comment();
+        subComment.setId(200L);
+        subComment.setParentId(100L);
+        subComment.setType(CommentTypeEnum.COMMENT.getType());
+        subComment.setCommentator(5L);
+        when(commentMapper.selectByPrimaryKey(200L)).thenReturn(subComment);
+
+        User admin = new User();
+        admin.setId(1L);
+        admin.setRole("ADMIN");
+        service.deleteComment(200L, admin);
+        verify(commentMapper).deleteByPrimaryKey(200L);
+        verify(commentExtMapper).decCommentCount(100L);
+    }
+
+    static class DummyRateLimitedController {
+        @RateLimit(key = "demo", maxRequests = 2, windowSeconds = 60)
+        public void endpoint() {
+        }
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void rateLimitInterceptorEnforcesLimitAndFailsOpenOnRedisError() throws Exception {
+        StringRedisTemplate redisTemplate = mock(StringRedisTemplate.class);
+        ValueOperations<String, String> valueOps = mock(ValueOperations.class);
+        when(redisTemplate.opsForValue()).thenReturn(valueOps);
+
+        RateLimitInterceptor interceptor = new RateLimitInterceptor(redisTemplate);
+        Method method = DummyRateLimitedController.class.getMethod("endpoint");
+        HandlerMethod handlerMethod = new HandlerMethod(new DummyRateLimitedController(), method);
+
+        MockHttpServletRequest request = new MockHttpServletRequest();
+        request.setRemoteAddr("10.0.0.1");
+        MockHttpServletResponse response = new MockHttpServletResponse();
+
+        when(valueOps.increment("cb:rl:demo:ip:10.0.0.1")).thenReturn(1L, 2L, 3L);
+
+        assertThat(interceptor.preHandle(request, response, handlerMethod)).isTrue();
+        verify(redisTemplate).expire("cb:rl:demo:ip:10.0.0.1", Duration.ofSeconds(60));
+        assertThat(interceptor.preHandle(request, response, handlerMethod)).isTrue();
+
+        assertThatThrownBy(() -> interceptor.preHandle(request, response, handlerMethod))
+                .isInstanceOf(CustomizeException.class)
+                .extracting("code")
+                .isEqualTo(CustomizeErrorCode.TOO_MANY_REQUESTS.getCode());
+
+        // Fail open when Redis throws an error
+        when(valueOps.increment("cb:rl:demo:ip:10.0.0.1")).thenThrow(new RuntimeException("Redis down"));
+        assertThat(interceptor.preHandle(request, response, handlerMethod)).isTrue();
     }
 }

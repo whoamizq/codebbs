@@ -2,6 +2,7 @@ package com.whoamizq.codebbs.mapper;
 
 import com.whoamizq.codebbs.dto.ContributorDTO;
 import com.whoamizq.codebbs.dto.QuestionQueryDTO;
+import com.whoamizq.codebbs.dto.UserProfileStatsDTO;
 import com.whoamizq.codebbs.model.Question;
 import org.apache.ibatis.annotations.Param;
 
@@ -11,6 +12,8 @@ public interface QuestionExtMapper {
     int incView(Question record);
 
     int incCommentCount(Question record);
+
+    int decCommentCount(@Param("id") Long id);
 
     int updateLikeCountDelta(@Param("id") Long id, @Param("delta") int delta);
 
@@ -43,4 +46,6 @@ public interface QuestionExtMapper {
     long countAllComments();
 
     List<ContributorDTO> selectTopContributors(@Param("limit") int limit);
+
+    UserProfileStatsDTO selectAuthorStats(@Param("creator") Long creator);
 }

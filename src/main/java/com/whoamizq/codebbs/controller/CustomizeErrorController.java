@@ -1,5 +1,6 @@
 package com.whoamizq.codebbs.controller;
 
+import com.whoamizq.codebbs.utils.I18nUtil;
 import jakarta.servlet.RequestDispatcher;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.boot.web.servlet.error.ErrorController;
@@ -14,13 +15,19 @@ import org.springframework.web.servlet.ModelAndView;
 @RequestMapping("${server.error.path:${error.path:/error}}")
 public class CustomizeErrorController implements ErrorController {
 
+    private final I18nUtil i18nUtil;
+
+    public CustomizeErrorController(I18nUtil i18nUtil) {
+        this.i18nUtil = i18nUtil;
+    }
+
     @RequestMapping(produces = MediaType.TEXT_HTML_VALUE)
     public ModelAndView errorHtml(HttpServletRequest request, Model model) {
         HttpStatus status = getStatus(request);
         if (status.is4xxClientError()) {
-            model.addAttribute("message", "你访问的页面不存在或请求参数有误（" + status.value() + "）");
+            model.addAttribute("message", i18nUtil.get("err.http.4xx", status.value()));
         } else {
-            model.addAttribute("message", "服务暂时开小差了，请稍后再试（" + status.value() + "）");
+            model.addAttribute("message", i18nUtil.get("err.http.5xx", status.value()));
         }
         return new ModelAndView("error");
     }

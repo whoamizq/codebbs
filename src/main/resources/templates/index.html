@@ -137,12 +137,21 @@
 
                     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 pt-2 border-top">
                         <div class="d-flex flex-wrap align-items-center gap-2">
-                            <img class="cb-avatar-sm"
-                                 th:classappend="${question.user != null && question.user.admin} ? 'cb-avatar-admin'"
-                                 th:src="${question.user != null ? question.user.effectiveAvatarUrl : '/images/default-avatar.png'}"
-                                 alt="avatar"/>
-                            <span class="small fw-medium" th:text="${question.user != null ? question.user.name : #messages.msg('feed.anonymous')}">Author</span>
-                            <span class="cb-badge-admin" th:if="${question.user != null && question.user.admin}"><i class="bi bi-award-fill"></i><span th:text="#{badge.admin}">ADMIN</span></span>
+                            <a th:if="${question.user != null && question.user.id != null}"
+                               th:href="@{'/user/' + ${question.user.id}}"
+                               class="d-inline-flex align-items-center gap-2 cb-user-link">
+                                <img class="cb-avatar-sm"
+                                     th:classappend="${question.user.admin} ? 'cb-avatar-admin'"
+                                     th:src="${question.user.effectiveAvatarUrl}"
+                                     alt="avatar"/>
+                                <span class="small fw-medium" th:text="${question.user.name}">Author</span>
+                                <span class="cb-badge-admin" th:if="${question.user.admin}"><i class="bi bi-award-fill"></i><span th:text="#{badge.admin}">ADMIN</span></span>
+                            </a>
+                            <span th:if="${question.user == null || question.user.id == null}"
+                                  class="d-inline-flex align-items-center gap-2">
+                                <img class="cb-avatar-sm" src="/images/default-avatar.png" alt="avatar"/>
+                                <span class="small fw-medium" th:text="#{feed.anonymous}">Anonymous</span>
+                            </span>
                             <span class="cb-muted">·</span>
                             <a class="cb-tag"
                                th:if="${question.tag != null && !#strings.isEmpty(question.tag)}"
@@ -225,14 +234,14 @@
                 <div class="d-flex flex-column gap-2" th:if="${!#lists.isEmpty(topContributors)}">
                     <div class="d-flex align-items-center justify-content-between gap-2 py-1"
                          th:each="c : ${topContributors}">
-                        <div class="d-flex align-items-center gap-2 min-w-0">
+                        <a th:href="@{'/user/' + ${c.userId}}" class="d-flex align-items-center gap-2 min-w-0 cb-user-link">
                             <img class="cb-avatar-sm"
                                  th:classappend="${c.user != null && c.user.admin} ? 'cb-avatar-admin'"
                                  th:src="${c.user != null ? c.user.effectiveAvatarUrl : '/images/default-avatar.png'}"
                                  alt="avatar"/>
                             <span class="small fw-medium text-truncate" th:text="${c.user != null ? c.user.name : #messages.msg('feed.anonymous')}">User</span>
                             <span class="cb-badge-admin" th:if="${c.user != null && c.user.admin}"><i class="bi bi-award-fill"></i></span>
-                        </div>
+                        </a>
                         <span class="cb-metric-pill flex-shrink-0">
                             <span th:text="${c.postCount}">0</span>
                             <span th:text="#{sidebar.contributors.posts}">posts</span>

@@ -36,7 +36,9 @@
                 <div class="cb-muted small d-flex flex-wrap align-items-center gap-3 pb-3 border-bottom cb-mono">
                     <span class="d-inline-flex align-items-center gap-1">
                         <i class="bi bi-person"></i>
-                        <span th:text="${question.user.name}">Author</span>
+                        <a th:if="${question.user.id != null}" th:href="@{'/user/' + ${question.user.id}}"
+                           class="cb-user-link fw-semibold" th:text="${question.user.name}">Author</a>
+                        <span th:if="${question.user.id == null}" th:text="${question.user.name}">Author</span>
                         <span class="cb-badge-admin" th:if="${question.user.admin}"><i class="bi bi-award-fill"></i><span th:text="#{badge.admin}">ADMIN</span></span>
                     </span>
                     <span><i class="bi bi-clock me-1"></i><span th:text="${#dates.format(question.gmtCreate,'yyyy-MM-dd HH:mm')}"></span></span>
@@ -113,19 +115,30 @@
 
                 <div class="py-3 border-top" th:each="comment : ${comments}">
                     <div class="d-flex gap-3">
-                        <img class="cb-avatar"
-                             th:classappend="${comment.user != null && comment.user.admin} ? 'cb-avatar-admin'"
-                             th:src="${comment.user != null ? comment.user.effectiveAvatarUrl : '/images/default-avatar.png'}"
+                        <a th:if="${comment.user != null && comment.user.id != null}" th:href="@{'/user/' + ${comment.user.id}}" class="flex-shrink-0">
+                            <img class="cb-avatar"
+                                 th:classappend="${comment.user.admin} ? 'cb-avatar-admin'"
+                                 th:src="${comment.user.effectiveAvatarUrl}"
+                                 alt="avatar"/>
+                        </a>
+                        <img th:if="${comment.user == null || comment.user.id == null}" class="cb-avatar"
+                             src="/images/default-avatar.png"
                              alt="avatar"/>
                         <div class="flex-grow-1 min-w-0">
                             <div class="d-flex justify-content-between align-items-center mb-1">
                                 <span class="fw-semibold small d-inline-flex align-items-center gap-1">
-                                    <span th:text="${comment.user != null ? comment.user.name : #messages.msg('feed.anonymous')}">User</span>
+                                    <a th:if="${comment.user != null && comment.user.id != null}"
+                                       th:href="@{'/user/' + ${comment.user.id}}"
+                                       class="cb-user-link"
+                                       th:text="${comment.user.name}">User</a>
+                                    <span th:if="${comment.user == null || comment.user.id == null}"
+                                          th:text="#{feed.anonymous}">Anonymous</span>
                                     <span class="cb-badge-admin" th:if="${comment.user != null && comment.user.admin}"><i class="bi bi-award-fill"></i><span th:text="#{badge.admin}">ADMIN</span></span>
                                 </span>
                                 <span class="cb-muted small cb-mono" th:text="${#dates.format(comment.gmtCreate,'yyyy-MM-dd HH:mm')}"></span>
                             </div>
-                            <div class="mb-2 small" style="white-space: pre-wrap; line-height: 1.65;" th:text="${comment.content}"></div>
+                            <textarea class="d-none cb-comment-source" th:text="${comment.content}"></textarea>
+                            <div class="markdown-body cb-comment-markdown mb-2"></div>
 
                             <div class="d-flex align-items-center gap-2">
                                 <button type="button" class="cb-action-btn"
@@ -140,6 +153,13 @@
                                         onclick="toggleSubComments(this)">
                                     <i class="bi bi-chat"></i>
                                     <span th:text="${comment.commentCount}">0</span>
+                                </button>
+                                <button type="button"
+                                        class="cb-action-btn text-danger ms-auto"
+                                        th:if="${session.user != null && (session.user.id == comment.commentator || session.user.admin)}"
+                                        th:onclick="'deleteComment(' + ${comment.id} + ')'">
+                                    <i class="bi bi-trash"></i>
+                                    <span th:text="#{detail.comment.delete}">Delete</span>
                                 </button>
                             </div>
 
@@ -162,7 +182,10 @@
 
             <!-- New Comment Box -->
             <section class="cb-card p-3 p-md-4">
-                <h6 class="fw-semibold mb-3" th:text="#{detail.comment.title}">Post a Reply</h6>
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                    <h6 class="fw-semibold mb-0" th:text="#{detail.comment.title}">Post a Reply</h6>
+                    <span class="cb-muted small"><i class="bi bi-markdown me-1"></i><span th:text="#{detail.comment.markdown.hint}">Markdown supported</span></span>
+                </div>
                 <div class="d-flex align-items-center gap-2 mb-3">
                     <img class="cb-avatar-sm"
                          th:classappend="${session.user != null && session.user.admin} ? 'cb-avatar-admin'"
@@ -184,7 +207,8 @@
         <aside class="col-lg-3">
             <div class="cb-card p-3 mb-3">
                 <div class="fw-semibold small mb-3" th:text="#{detail.author}">Author</div>
-                <div class="d-flex align-items-center gap-2">
+                <a th:if="${question.user.id != null}" th:href="@{'/user/' + ${question.user.id}}"
+                   class="d-flex align-items-center gap-2 text-decoration-none cb-user-link">
                     <img class="cb-avatar"
                          th:classappend="${question.user.admin} ? 'cb-avatar-admin'"
                          th:src="${question.user.effectiveAvatarUrl}"
@@ -195,6 +219,12 @@
                             <span class="cb-badge-admin" th:if="${question.user.admin}"><i class="bi bi-award-fill"></i><span th:text="#{badge.admin}">ADMIN</span></span>
                         </div>
                         <div class="cb-muted small text-truncate" th:if="${question.user.bio != null}" th:text="${question.user.bio}"></div>
+                    </div>
+                </a>
+                <div th:if="${question.user.id == null}" class="d-flex align-items-center gap-2">
+                    <img class="cb-avatar" th:src="${question.user.effectiveAvatarUrl}" alt="author"/>
+                    <div class="min-w-0">
+                        <div class="fw-semibold small text-truncate" th:text="${question.user.name}">Author</div>
                     </div>
                 </div>
             </div>

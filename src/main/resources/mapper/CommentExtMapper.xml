@@ -19,9 +19,20 @@
         where id = #{id}
     </update>
 
+    <update id="decCommentCount" parameterType="java.lang.Long">
+        update comment
+        set comment_count = GREATEST(0, comment_count - 1)
+        where id = #{id,jdbcType=BIGINT}
+    </update>
+
     <update id="updateLikeCount">
         update comment
         set like_count = #{likeCount,jdbcType=BIGINT}
         where id = #{id,jdbcType=BIGINT}
     </update>
+
+    <delete id="deleteSubCommentsByParentId" parameterType="java.lang.Long">
+        delete from comment
+        where type = 2 and parent_id = #{parentId,jdbcType=BIGINT}
+    </delete>
 </mapper>

@@ -28,14 +28,14 @@ public class ResultDTO<T> {
     public static ResultDTO okOf() {
         ResultDTO resultDTO = new ResultDTO();
         resultDTO.setCode(200);
-        resultDTO.setMessage("请求成功");
+        resultDTO.setMessage("OK");
         return resultDTO;
     }
 
     public static <T> ResultDTO okOf(T t) {
         ResultDTO resultDTO = new ResultDTO();
         resultDTO.setCode(200);
-        resultDTO.setMessage("请求成功");
+        resultDTO.setMessage("OK");
         resultDTO.setData(t);
         return resultDTO;
     }

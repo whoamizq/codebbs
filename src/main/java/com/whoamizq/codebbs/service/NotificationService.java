@@ -10,6 +10,7 @@ import com.whoamizq.codebbs.mapper.NotificationMapper;
 import com.whoamizq.codebbs.model.Notification;
 import com.whoamizq.codebbs.model.NotificationExample;
 import com.whoamizq.codebbs.model.User;
+import com.whoamizq.codebbs.utils.I18nUtil;
 import org.apache.ibatis.session.RowBounds;
 import org.springframework.beans.BeanUtils;
 import org.springframework.stereotype.Service;
@@ -23,9 +24,11 @@ import java.util.Objects;
 public class NotificationService {
 
     private final NotificationMapper notificationMapper;
+    private final I18nUtil i18nUtil;
 
-    public NotificationService(NotificationMapper notificationMapper) {
+    public NotificationService(NotificationMapper notificationMapper, I18nUtil i18nUtil) {
         this.notificationMapper = notificationMapper;
+        this.i18nUtil = i18nUtil;
     }
 
     public PaginationDTO<NotificationDTO> list(Long userId, Integer page, Integer size) {
@@ -62,7 +65,7 @@ public class NotificationService {
         for (Notification notification : notifications) {
             NotificationDTO dto = new NotificationDTO();
             BeanUtils.copyProperties(notification, dto);
-            dto.setTypeName(NotificationTypeEnum.nameOfType(notification.getType()));
+            dto.setTypeName(i18nUtil.get(NotificationTypeEnum.messageKeyOfType(notification.getType())));
             notificationDTOS.add(dto);
         }
         paginationDTO.setData(notificationDTOS);
@@ -91,7 +94,7 @@ public class NotificationService {
 
         NotificationDTO notificationDTO = new NotificationDTO();
         BeanUtils.copyProperties(notification, notificationDTO);
-        notificationDTO.setTypeName(NotificationTypeEnum.nameOfType(notification.getType()));
+        notificationDTO.setTypeName(i18nUtil.get(NotificationTypeEnum.messageKeyOfType(notification.getType())));
         return notificationDTO;
     }
 }

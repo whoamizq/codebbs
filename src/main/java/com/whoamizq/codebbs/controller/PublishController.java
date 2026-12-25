@@ -1,5 +1,6 @@
 package com.whoamizq.codebbs.controller;
 
+import com.whoamizq.codebbs.annotation.RateLimit;
 import com.whoamizq.codebbs.cache.TagCache;
 import com.whoamizq.codebbs.dto.QuestionDTO;
 import com.whoamizq.codebbs.enums.CategoryEnum;
@@ -8,6 +9,7 @@ import com.whoamizq.codebbs.exception.CustomizeException;
 import com.whoamizq.codebbs.model.Question;
 import com.whoamizq.codebbs.model.User;
 import com.whoamizq.codebbs.service.QuestionService;
+import com.whoamizq.codebbs.utils.I18nUtil;
 import jakarta.servlet.http.HttpSession;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Controller;
@@ -23,9 +25,11 @@ import java.util.Objects;
 public class PublishController {
 
     private final QuestionService questionService;
+    private final I18nUtil i18nUtil;
 
-    public PublishController(QuestionService questionService) {
+    public PublishController(QuestionService questionService, I18nUtil i18nUtil) {
         this.questionService = questionService;
+        this.i18nUtil = i18nUtil;
     }
 
     @GetMapping("/publish/{id}")
@@ -57,6 +61,7 @@ public class PublishController {
         return "publish";
     }
 
+    @RateLimit(key = "publish", maxRequests = 10, windowSeconds = 60, perUser = true)
     @PostMapping("/publish")
     public String doPublish(
             @RequestParam(value = "title", required = false) String title,
@@ -76,30 +81,30 @@ public class PublishController {
 
         User user = (User) session.getAttribute("user");
         if (user == null) {
-            model.addAttribute("error", "请先登录后再发布内容");
+            model.addAttribute("error", i18nUtil.get("msg.publish.login.required"));
             return "publish";
         }
         if (StringUtils.isBlank(title)) {
-            model.addAttribute("error", "标题不能为空");
+            model.addAttribute("error", i18nUtil.get("msg.publish.title.empty"));
             return "publish";
         }
         if (title.trim().length() > 120) {
-            model.addAttribute("error", "标题长度不能超过 120 个字符");
+            model.addAttribute("error", i18nUtil.get("msg.publish.title.too.long"));
             return "publish";
         }
         if (StringUtils.isBlank(description)) {
-            model.addAttribute("error", "正文内容不能为空");
+            model.addAttribute("error", i18nUtil.get("msg.publish.body.empty"));
             return "publish";
         }
         if (StringUtils.isBlank(tag)) {
-            model.addAttribute("error", "请至少选择一个标签");
+            model.addAttribute("error", i18nUtil.get("msg.publish.tag.empty"));
             return "publish";
         }
 
         String normalizedTag = tag.replace("，", ",").trim();
         String invalid = TagCache.filterInvalid(normalizedTag);
         if (StringUtils.isNotBlank(invalid)) {
-            model.addAttribute("error", "包含不支持的标签：" + invalid);
+            model.addAttribute("error", i18nUtil.get("msg.publish.tag.invalid", invalid));
             return "publish";
         }
 

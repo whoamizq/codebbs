@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:lang="${currentLang}">
+<head>
+    <title th:text="${profileUser.name + ' - ' + #messages.msg('user.profile.title') + ' - ' + siteConfig.name}">Member Profile</title>
+    <th:block th:replace="~{import :: head}"></th:block>
+</head>
+<body>
+<div th:replace="~{navigation :: nav}"></div>
+
+<main class="container my-4">
+    <div class="row g-4">
+        <div class="col-lg-9">
+            <!-- Profile Hero Card -->
+            <section class="cb-hero mb-4">
+                <div class="d-flex flex-column flex-md-row align-items-md-center gap-3 mb-4">
+                    <img class="cb-avatar-lg"
+                         th:classappend="${profileUser.admin} ? 'cb-avatar-admin'"
+                         th:src="${profileUser.effectiveAvatarUrl}"
+                         alt="avatar"/>
+                    <div class="flex-grow-1 min-w-0">
+                        <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+                            <h3 class="fw-bold mb-0" style="letter-spacing: -0.02em;" th:text="${profileUser.name}">Member</h3>
+                            <span class="cb-badge-admin" th:if="${profileUser.admin}">
+                                <i class="bi bi-award-fill"></i><span th:text="#{badge.admin}">ADMIN</span>
+                            </span>
+                            <span class="cb-muted small cb-mono" th:if="${profileUser.username != null && !#strings.isEmpty(profileUser.username)}"
+                                  th:text="'@' + ${profileUser.username}">@user</span>
+                        </div>
+                        <p class="cb-text-secondary small mb-2"
+                           th:if="${profileUser.bio != null && !#strings.isEmpty(profileUser.bio)}"
+                           th:text="${profileUser.bio}">Bio</p>
+                        <div class="cb-muted small cb-mono d-flex flex-wrap align-items-center gap-3">
+                            <span th:if="${profileUser.gmtCreate != null}">
+                                <i class="bi bi-calendar3 me-1"></i>
+                                <span th:text="#{user.profile.joined}">Joined</span>
+                                <span th:text="${#dates.format(profileUser.gmtCreate, 'yyyy-MM-dd')}">2026-01-01</span>
+                            </span>
+                        </div>
+                    </div>
+                    <div class="flex-shrink-0" th:if="${isSelf}">
+                        <a th:href="@{/profile/settings}" class="cb-btn-ghost">
+                            <i class="bi bi-sliders"></i><span th:text="#{user.profile.edit.self}">Edit My Profile</span>
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Author KPI Stats -->
+                <div class="row g-2">
+                    <div class="col-4">
+                        <div class="cb-stat-card">
+                            <div class="cb-stat-value" th:text="${authorStats.postCount}">0</div>
+                            <div class="cb-stat-label" th:text="#{user.profile.posts}">Posts</div>
+                        </div>
+                    </div>
+                    <div class="col-4">
+                        <div class="cb-stat-card">
+                            <div class="cb-stat-value" th:text="${authorStats.totalLikes}">0</div>
+                            <div class="cb-stat-label" th:text="#{user.profile.likes}">Upvotes Received</div>
+                        </div>
+                    </div>
+                    <div class="col-4">
+                        <div class="cb-stat-card">
+                            <div class="cb-stat-value" th:text="${authorStats.totalViews}">0</div>
+                            <div class="cb-stat-label" th:text="#{user.profile.views}">Total Views</div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Published Posts -->
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h6 class="fw-semibold mb-0 d-flex align-items-center gap-2">
+                    <i class="bi bi-journal-text"></i>
+                    <span th:text="#{user.profile.recent.posts}">Published Posts</span>
+                    <span class="cb-muted small cb-mono" th:text="'(' + ${authorStats.postCount} + ')'">(0)</span>
+                </h6>
+            </div>
+
+            <div class="cb-card text-center py-5 px-3 cb-muted small" th:if="${#lists.isEmpty(pagination.data)}">
+                <i class="bi bi-inbox fs-2 d-block mb-2"></i>
+                <span th:text="#{user.profile.no.posts}">This member hasn't published any posts yet.</span>
+            </div>
+
+            <div class="d-flex flex-column gap-3" th:if="${!#lists.isEmpty(pagination.data)}">
+                <article class="cb-feed-card" th:each="question : ${pagination.data}">
+                    <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+                        <span class="cb-badge-pin" th:if="${question.pinnedPost}">
+                            <i class="bi bi-pin-angle-fill"></i><span th:text="#{badge.pinned}">Pinned</span>
+                        </span>
+                        <span class="cb-badge-featured" th:if="${question.featuredPost}">
+                            <i class="bi bi-stars"></i><span th:text="#{badge.featured}">Featured</span>
+                        </span>
+                        <a class="cb-cat-badge"
+                           th:classappend="${question.categoryEnum.cssClass}"
+                           th:href="@{/(category=${question.categoryEnum.code})}">
+                            <i class="bi" th:classappend="${question.categoryEnum.icon}"></i>
+                            <span th:text="${#messages.msg(question.categoryEnum.messageKey)}">AI</span>
+                        </a>
+                        <span class="cb-muted small cb-mono ms-auto"
+                              th:text="${#dates.format(question.gmtCreate,'yyyy-MM-dd HH:mm')}"></span>
+                    </div>
+
+                    <h5 class="mb-2">
+                        <a class="cb-post-title" th:href="@{'/question/' + ${question.id}}"
+                           th:text="${question.title}">Title</a>
+                    </h5>
+
+                    <p class="cb-excerpt mb-3" th:if="${!#strings.isEmpty(question.excerpt)}"
+                       th:text="${question.excerpt}">Excerpt</p>
+
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 pt-2 border-top">
+                        <div>
+                            <a class="cb-tag"
+                               th:if="${question.tag != null && !#strings.isEmpty(question.tag)}"
+                               th:each="t : ${#strings.arraySplit(question.tag, ',')}"
+                               th:href="@{/(page=1,tag=${#strings.trim(t)})}"
+                               th:text="'#' + ${#strings.trim(t)}">#Tag</a>
+                        </div>
+                        <div class="d-flex align-items-center gap-3">
+                            <span class="cb-metric-pill" th:title="#{feed.metric.likes}">
+                                <i class="bi bi-hand-thumbs-up"></i>
+                                <span th:text="${question.likeCount != null ? question.likeCount : 0}">0</span>
+                            </span>
+                            <span class="cb-metric-pill" th:title="#{feed.metric.replies}">
+                                <i class="bi bi-chat-left-text"></i>
+                                <span th:text="${question.commentCount != null ? question.commentCount : 0}">0</span>
+                            </span>
+                            <span class="cb-metric-pill" th:title="#{feed.metric.views}">
+                                <i class="bi bi-eye"></i>
+                                <span th:text="${question.viewCount != null ? question.viewCount : 0}">0</span>
+                            </span>
+                        </div>
+                    </div>
+                </article>
+            </div>
+
+            <!-- Pagination -->
+            <nav aria-label="Page navigation" class="mt-4" th:if="${pagination.totalPage > 1}">
+                <ul class="pagination pagination-sm justify-content-center mb-0">
+                    <li class="page-item" th:if="${pagination.showFirstPage}">
+                        <a class="page-link" th:href="@{'/user/' + ${profileUser.id}(page=1)}">&laquo;</a>
+                    </li>
+                    <li class="page-item" th:if="${pagination.showPrevious}">
+                        <a class="page-link" th:href="@{'/user/' + ${profileUser.id}(page=${pagination.page - 1})}">&lsaquo;</a>
+                    </li>
+                    <li class="page-item" th:each="p : ${pagination.pages}"
+                        th:classappend="${pagination.page == p} ? 'active'">
+                        <a class="page-link" th:href="@{'/user/' + ${profileUser.id}(page=${p})}" th:text="${p}">1</a>
+                    </li>
+                    <li class="page-item" th:if="${pagination.showNext}">
+                        <a class="page-link" th:href="@{'/user/' + ${profileUser.id}(page=${pagination.page + 1})}">&rsaquo;</a>
+                    </li>
+                    <li class="page-item" th:if="${pagination.showEndPage}">
+                        <a class="page-link" th:href="@{'/user/' + ${profileUser.id}(page=${pagination.totalPage})}">&raquo;</a>
+                    </li>
+                </ul>
+            </nav>
+        </div>
+
+        <aside class="col-lg-3">
+            <div th:replace="~{sidebar :: community}"></div>
+        </aside>
+    </div>
+</main>
+
+<div th:replace="~{footer :: foot}"></div>
+</body>
+</html>

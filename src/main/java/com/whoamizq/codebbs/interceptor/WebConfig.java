@@ -15,13 +15,16 @@ public class WebConfig implements WebMvcConfigurer {
 
     private final SessionInterceptor sessionInterceptor;
     private final LocaleChangeInterceptor localeChangeInterceptor;
+    private final RateLimitInterceptor rateLimitInterceptor;
     private final AppProperties appProperties;
 
     public WebConfig(SessionInterceptor sessionInterceptor,
                      LocaleChangeInterceptor localeChangeInterceptor,
+                     RateLimitInterceptor rateLimitInterceptor,
                      AppProperties appProperties) {
         this.sessionInterceptor = sessionInterceptor;
         this.localeChangeInterceptor = localeChangeInterceptor;
+        this.rateLimitInterceptor = rateLimitInterceptor;
         this.appProperties = appProperties;
     }
 
@@ -32,6 +35,20 @@ public class WebConfig implements WebMvcConfigurer {
                 .excludePathPatterns("/css/**", "/js/**", "/images/**", "/uploads/**", "/files/**", "/webjars/**");
 
         registry.addInterceptor(sessionInterceptor)
+                .addPathPatterns("/**")
+                .excludePathPatterns(
+                        "/css/**",
+                        "/js/**",
+                        "/images/**",
+                        "/fonts/**",
+                        "/uploads/**",
+                        "/files/**",
+                        "/webjars/**",
+                        "/favicon.ico",
+                        "/error"
+                );
+
+        registry.addInterceptor(rateLimitInterceptor)
                 .addPathPatterns("/**")
                 .excludePathPatterns(
                         "/css/**",
