@@ -22,7 +22,7 @@
         <mybatis-spring-boot.version>3.0.4</mybatis-spring-boot.version>
         <aws-sdk.version>2.29.51</aws-sdk.version>
         <commonmark.version>0.24.0</commonmark.version>
-        <jsoup.version>1.18.3</jsoup.version>
+        <jsoup.version>1.23.2</jsoup.version>
         <bootstrap.version>5.3.3</bootstrap.version>
         <bootstrap-icons.version>1.11.3</bootstrap-icons.version>
         <marked.version>12.0.2</marked.version>
