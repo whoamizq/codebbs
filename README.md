@@ -117,6 +117,10 @@ java -jar target/codebbs-1.0.0.jar
 
 ---
 
+## 线上案例 · Live Production Example
+
+- [ServerCfg](https://servercfghub.com) — A production game-server documentation & [free browser config generators](https://servercfghub.com/tools) site (Palworld, Enshrouded, Minecraft, Valheim, Project Zomboid & Docker) built on top of this codebase.
+
 ## 项目文档与贡献
 
 - [更新日志（CHANGELOG）](CHANGELOG.md)
